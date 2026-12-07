@@ -1,5 +1,5 @@
 (() => {
-  const STORAGE_KEY = "trotwork_v3_state";
+  const STORAGE_KEY = "trotwork_v4_state";
 
   const headerStarChipEl = document.getElementById("header-star-chip");
   const leaderStarNameEl = document.getElementById("leader-star-name");
@@ -26,7 +26,7 @@
 
   const openStarPickerBtn = document.getElementById("open-star-picker-btn");
   const closeStarPickerBtn = document.getElementById("close-star-picker-btn");
-  const starPickerPanelEl = document.getElementById("star-picker-panel");
+  const starPickerModalEl = document.getElementById("star-picker-modal");
   const starGridEl = document.getElementById("star-grid");
 
   const allFandomStepsEl = document.getElementById("all-fandom-steps");
@@ -190,7 +190,6 @@
   function renderAll() {
     const ranked = getRankedSingers();
     const leader = ranked[0];
-    const maxSteps = leader ? leader.totalSteps : 1;
 
     let baseFandomTotal = 0;
     ranked.forEach((r) => { baseFandomTotal += r.totalSteps; });
@@ -199,9 +198,9 @@
     const currentStar = currentIdx >= 0 ? ranked[currentIdx] : leader;
     const currentRank = currentIdx >= 0 ? currentIdx + 1 : 1;
 
-    // 현재 전체 1위 배너
+    // 상단 1위 배지
     leaderStarNameEl.textContent = leader.name;
-    leaderStarStepsEl.textContent = `${formatNumber(leader.totalSteps)} 보`;
+    leaderStarStepsEl.textContent = formatNumber(leader.totalSteps);
 
     // 내 응원 스타
     headerStarChipEl.textContent = currentStar.name;
@@ -220,32 +219,25 @@
     fandomWeekStepsEl.textContent = formatNumber(state.myWeek + state.othersWeek);
     fandomMonthStepsEl.textContent = formatNumber(state.myMonth + state.othersMonth);
     fandomTotalStepsEl.textContent = formatNumber(baseFandomTotal);
-    allFandomStepsEl.textContent = `전체 ${formatNumber(baseFandomTotal)}보`;
+    allFandomStepsEl.textContent = `팬덤 총 ${formatNumber(baseFandomTotal)}보`;
 
-    // 1~10위 클린 리스트
+    // 1~10위 2열 5행 무스크롤 그리드
     rankingListEl.innerHTML = "";
     ranked.slice(0, 10).forEach((star, idx) => {
       const rank = idx + 1;
       const isSelected = star.id === state.selectedStarId;
-      const pct = Math.max(10, Math.round((star.totalSteps / maxSteps) * 100));
 
-      const row = document.createElement("div");
-      row.className = `rank-row top${rank} ${isSelected ? "my-star" : ""}`;
-      row.innerHTML = `
-        <div class="rank-idx">${String(rank).padStart(2, "0")}</div>
-        <div class="rank-center">
-          <div class="rank-name-line">
-            <span class="rank-name">${star.name}</span>
-            ${isSelected ? '<span class="pick-dot">MY</span>' : ""}
-          </div>
-          <div class="progress-track">
-            <div class="progress-fill" style="width: ${pct}%"></div>
-          </div>
+      const cell = document.createElement("div");
+      cell.className = `rank-cell top${rank} ${isSelected ? "my-star" : ""}`;
+      cell.innerHTML = `
+        <div class="rank-left">
+          <span class="rank-idx">${String(rank).padStart(2, "0")}</span>
+          <span class="rank-name">${star.name}</span>
         </div>
-        <div class="rank-score">${formatNumber(star.totalSteps)}</div>
+        <span class="rank-score">${formatNumber(star.totalSteps)}</span>
       `;
-      row.addEventListener("click", () => selectStar(star.id));
-      rankingListEl.appendChild(row);
+      cell.addEventListener("click", () => selectStar(star.id));
+      rankingListEl.appendChild(cell);
     });
 
     renderStarGrid();
@@ -260,7 +252,7 @@
       btn.textContent = s.name;
       btn.addEventListener("click", () => {
         selectStar(s.id);
-        starPickerPanelEl.classList.add("hidden");
+        starPickerModalEl.classList.add("hidden");
       });
       starGridEl.appendChild(btn);
     });
@@ -272,7 +264,7 @@
     renderAll();
     const star = TROT_SINGERS.find((s) => s.id === starId);
     if (star) {
-      showToast(`${star.name} 선택 완료`);
+      showToast(`${star.name} 선택`);
     }
   }
 
@@ -307,8 +299,8 @@
         simTimerId = null;
       }
       toggleSensorBtn.classList.remove("active-walking");
-      sensorBtnTextEl.textContent = "만보기 측정 시작";
-      sensorStatusMsgEl.textContent = "측정이 일시정지되었습니다";
+      sensorBtnTextEl.textContent = "만보기 시작";
+      sensorStatusMsgEl.textContent = "일시정지";
       return;
     }
 
@@ -316,7 +308,7 @@
       try {
         const perm = await DeviceMotionEvent.requestPermission();
         if (perm !== "granted") {
-          showToast("모션 권한 거부로 시뮬레이션 모드로 작동합니다");
+          showToast("모션 권한 거부로 시뮬레이션 동작");
         }
       } catch (_) {}
     }
@@ -324,13 +316,13 @@
     isWalking = true;
     prevMag = null;
     toggleSensorBtn.classList.add("active-walking");
-    sensorBtnTextEl.textContent = "측정 중 · 터치하여 정지";
+    sensorBtnTextEl.textContent = "측정 중 (정지)";
 
     if ("ondevicemotion" in window) {
       window.addEventListener("devicemotion", handleDeviceMotion);
-      sensorStatusMsgEl.textContent = "걸음수가 실시간으로 누적됩니다";
+      sensorStatusMsgEl.textContent = "측정 중";
     } else {
-      sensorStatusMsgEl.textContent = "시뮬레이션 측정 작동 중";
+      sensorStatusMsgEl.textContent = "시뮬레이션 중";
       simTimerId = setInterval(() => {
         if (isWalking) addSteps(2, 12);
       }, 1200);
@@ -343,7 +335,7 @@
     clearTimeout(showToast._tid);
     showToast._tid = setTimeout(() => {
       toastEl.classList.add("hidden");
-    }, 2200);
+    }, 2000);
   }
 
   toggleSensorBtn.addEventListener("click", togglePedometer);
@@ -357,11 +349,17 @@
   });
 
   openStarPickerBtn.addEventListener("click", () => {
-    starPickerPanelEl.classList.toggle("hidden");
+    starPickerModalEl.classList.remove("hidden");
   });
 
   closeStarPickerBtn.addEventListener("click", () => {
-    starPickerPanelEl.classList.add("hidden");
+    starPickerModalEl.classList.add("hidden");
+  });
+
+  starPickerModalEl.addEventListener("click", (e) => {
+    if (e.target === starPickerModalEl) {
+      starPickerModalEl.classList.add("hidden");
+    }
   });
 
   shareWalkBtn.addEventListener("click", async () => {
@@ -379,9 +377,9 @@
 
     try {
       await navigator.clipboard.writeText(text);
-      showToast("응원 기록이 복사되었습니다");
+      showToast("기록이 복사되었습니다");
     } catch (_) {
-      showToast("복사를 지원하지 않는 환경입니다");
+      showToast("복사 미지원 환경");
     }
   });
 
@@ -393,7 +391,7 @@
     state.myStepsByStar = {};
     saveState();
     renderAll();
-    showToast("내 걸음이 초기화되었습니다");
+    showToast("내 걸음 초기화 완료");
   });
 
   renderAll();

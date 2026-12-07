@@ -2,46 +2,37 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>TROTWORK · Fandom Step Ranking</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
   <div class="ambient-canvas">
     <main class="viewport-frame">
-      <!-- 상단 미니멀 브랜드 & 현재 1위 스포트라이트 -->
+      <!-- 상단 헤더 & 1위 통합 한 줄 바 -->
       <header class="top-bar">
         <div class="brand-lockup">
           <span class="pulse-dot"></span>
           <span class="brand-wordmark">TROT<span>WORK</span></span>
+          <span class="no1-inline-chip" title="실시간 전체 1위">
+            👑 <strong id="leader-star-name">임영웅</strong> <em id="leader-star-steps">148,200</em>
+          </span>
         </div>
         <button type="button" id="open-star-picker-btn" class="pill-switch-btn">
           <span id="header-star-chip">임영웅</span>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
         </button>
       </header>
 
-      <!-- 현재 전체 1위 (NO.1 CROWN BANNER) -->
-      <section class="no1-spotlight" aria-label="실시간 전체 1위 스타">
-        <div class="no1-meta">
-          <span class="no1-eyebrow">CURRENT NO.1 · LEADER</span>
-          <div class="no1-title-row">
-            <h1 id="leader-star-name" class="no1-name">임영웅</h1>
-            <span id="leader-star-steps" class="no1-steps">148,200</span>
-          </div>
-        </div>
-        <div class="no1-badge">01</div>
-      </section>
-
-      <!-- 내 응원 스타 & 4단 기간 카운터 (오늘 / 이번주 / 이번달 / 누적) -->
+      <!-- 내 응원 스타 & 4단 기간 카운터 + 만보기 컨트롤 -->
       <section class="glass-panel hero-panel" aria-label="내 응원 스타 걸음 현황">
         <div class="my-star-header">
-          <div>
+          <div class="my-pick-left">
             <span class="micro-label">MY PICK · <strong id="current-star-rank-text">1위</strong></span>
-            <h2 id="current-star-name" class="selected-star-name">임영웅</h2>
+            <h1 id="current-star-name" class="selected-star-name">임영웅</h1>
           </div>
           <div class="star-total-box">
             <span class="micro-label">스타 총 누적</span>
@@ -49,7 +40,7 @@
           </div>
         </div>
 
-        <!-- 내 걸음 4단 미니멀 그리드 -->
+        <!-- 내 걸음 4단 (오늘 / 이번주 / 이번달 / 누적) -->
         <div class="metric-strip" aria-label="내 걸음 카운터">
           <div class="metric-cell">
             <span class="m-label">오늘</span>
@@ -69,53 +60,41 @@
           </div>
         </div>
 
-        <!-- 만보기 액션 & 테스트 적립 -->
-        <div class="action-stack">
+        <!-- 만보기 버튼 + 빠른 적립 -->
+        <div class="action-row">
           <button type="button" id="toggle-sensor-btn" class="cta-orange-gold">
-            <span id="sensor-btn-text">만보기 측정 시작</span>
+            <span id="sensor-btn-text">만보기 시작</span>
           </button>
-          <div class="sub-action-row">
-            <span id="sensor-status-msg" class="status-caption">걸으면 내 스타 점수가 올라갑니다</span>
-            <div class="test-chips">
-              <button type="button" class="chip-add" data-add="100">+100</button>
-              <button type="button" class="chip-add" data-add="500">+500</button>
-              <button type="button" class="chip-add" data-add="1000">+1K</button>
-            </div>
+          <div class="test-chips">
+            <button type="button" class="chip-add" data-add="100">+100</button>
+            <button type="button" class="chip-add" data-add="500">+500</button>
+            <button type="button" class="chip-add" data-add="1000">+1K</button>
           </div>
         </div>
       </section>
 
-      <!-- 가수 선택 오버레이 시트 -->
-      <section id="star-picker-panel" class="glass-panel picker-sheet hidden" aria-label="스타 선택">
-        <div class="sheet-head">
-          <span class="sheet-title">응원 스타 선택</span>
-          <button type="button" id="close-star-picker-btn" class="text-close-btn">닫기</button>
-        </div>
-        <div id="star-grid" class="star-grid"></div>
-      </section>
-
-      <!-- TOP 10 랭킹 & 전체 팬덤 4단 카운터 -->
+      <!-- TOP 10 랭킹 & 팬덤 4단 카운터 (남은 세로 공간 자동 분배, 무스크롤) -->
       <section class="glass-panel ranking-panel" aria-label="TOP 10 실시간 순위">
         <div class="ranking-top">
-          <div>
-            <span class="micro-label">LIVE LEADERBOARD</span>
-            <h3 class="section-heading">TOP 10 RANKING</h3>
+          <div class="ranking-title-group">
+            <h2 class="section-heading">TOP 10</h2>
+            <span id="sensor-status-msg" class="status-inline">실시간 순위</span>
           </div>
-          <span id="all-fandom-steps" class="total-pill">전체 0보</span>
+          <span id="all-fandom-steps" class="total-pill">팬덤 총 0보</span>
         </div>
 
-        <!-- 전체 팬덤 합산 4단 카운터 -->
+        <!-- 팬덤 합산 4단 (오늘 / 이번주 / 이번달 / 누적) -->
         <div class="metric-strip compact" aria-label="전체 팬덤 걸음 카운터">
           <div class="metric-cell">
             <span class="m-label">팬덤 오늘</span>
             <strong id="fandom-today-steps" class="m-val">0</strong>
           </div>
           <div class="metric-cell">
-            <span class="m-label">팬덤 이번주</span>
+            <span class="m-label">팬덤 주간</span>
             <strong id="fandom-week-steps" class="m-val">0</strong>
           </div>
           <div class="metric-cell">
-            <span class="m-label">팬덤 이번달</span>
+            <span class="m-label">팬덤 월간</span>
             <strong id="fandom-month-steps" class="m-val">0</strong>
           </div>
           <div class="metric-cell accent">
@@ -124,15 +103,27 @@
           </div>
         </div>
 
-        <!-- 1~10위 클린 리스트 -->
-        <div id="ranking-list" class="top10-list"></div>
+        <!-- 1~10위 2열 컴팩트 그리드 (5행 x 2열 = 10명 한눈에 고정) -->
+        <div id="ranking-list" class="top10-grid"></div>
 
+        <!-- 하단 유틸 -->
         <div class="bottom-utils">
           <button type="button" id="share-walk-btn" class="util-btn primary">기록 공유</button>
           <button type="button" id="reset-demo-btn" class="util-btn ghost">초기화</button>
         </div>
       </section>
     </main>
+  </div>
+
+  <!-- 가수 선택 모달 오버레이 (화면 밀림 방지) -->
+  <div id="star-picker-modal" class="modal-backdrop hidden" aria-label="스타 선택 모달">
+    <div class="modal-sheet">
+      <div class="sheet-head">
+        <span class="sheet-title">응원 스타 선택</span>
+        <button type="button" id="close-star-picker-btn" class="text-close-btn">닫기</button>
+      </div>
+      <div id="star-grid" class="star-grid"></div>
+    </div>
   </div>
 
   <div id="toast" class="toast hidden" role="status"></div>
