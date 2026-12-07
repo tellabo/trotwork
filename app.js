@@ -1,5 +1,5 @@
 (() => {
-  const STATE_KEY = "trotwork_v17_user_cache";
+  const STATE_KEY = "trotwork_v18_user_cache";
   const FIXED_STAR_KEY = "trotwork_fixed_star_id";
   const SHARE_URL = "https://tellabo.github.io/trotwork/";
 

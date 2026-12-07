@@ -11,7 +11,7 @@
 
   /* GTA6 Vice Sunset Orange-Gold */
   --og-gradient: linear-gradient(135deg, #ff7a18 0%, #ffb347 52%, #ffd97d 100%);
-  --og-sub-gradient: linear-gradient(135deg, rgba(255, 122, 24, 0.24) 0%, rgba(255, 179, 71, 0.16) 52%, rgba(255, 217, 125, 0.12) 100%);
+  --og-muted-gradient: linear-gradient(135deg, rgba(168, 86, 32, 0.42) 0%, rgba(166, 118, 52, 0.34) 52%, rgba(168, 142, 82, 0.28) 100%);
   --og-glow: rgba(255, 138, 36, 0.34);
   --orange-core: #ff8a24;
   --gold-soft: #ffd27d;
@@ -401,7 +401,7 @@ html, body {
 }
 
 .cta-orange-gold:active,
-.util-btn:active,
+.cta-share-muted:active,
 .rank-cell:active,
 .select-btn-box:active {
   transform: scale(0.98);
@@ -527,29 +527,24 @@ html, body {
   flex-shrink: 0;
 }
 
-/* 하단 트로트워크 공유하기 버튼: 만보기 시작과 같은 오렌지-골드 계열이되 채도·명도·글로우를 낮춘 절제형 */
+/* 하단 트로트워크 공유하기 버튼: 만보기 시작과 같은 폭(100%)·높이(42px)·둥근 모서리(11px)와 같은 계열의 차분한 버튼 */
 .bottom-utils {
   display: flex;
   width: 100%;
 }
 
-.util-btn.share-sub-cta {
+.cta-share-muted {
   width: 100%;
-  height: 36px;
-  border-radius: 10px;
-  border: 1px solid rgba(255, 168, 52, 0.34);
-  background: var(--og-sub-gradient);
-  color: #e6c484;
-  font-size: 12px;
+  height: 42px;
+  border: 1px solid rgba(255, 168, 52, 0.22);
+  border-radius: 11px;
+  background: var(--og-muted-gradient);
+  color: rgba(255, 214, 140, 0.76);
+  font-size: 14px;
   font-weight: 800;
   cursor: pointer;
   box-shadow: none;
   user-select: none;
-}
-
-.util-btn.share-sub-cta:hover {
-  border-color: rgba(255, 168, 52, 0.5);
-  color: var(--gold-soft);
 }
 
 .toast {
