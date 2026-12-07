@@ -1,11 +1,11 @@
 (() => {
-  const STATE_KEY = "trotwork_v38_user_cache";
+  const STATE_KEY = "trotwork_v39_user_cache";
   const FIXED_STAR_KEY = "trotwork_fixed_star_id";
   const CLIENT_ID_KEY = "trotwork_client_uid";
   const SHARE_URL = "https://tellabo.github.io/trotwork/";
   const DB_JSON_URL = "./db.json";
   const FIREBASE_DB_URL = "https://trotwork-22604-default-rtdb.asia-southeast1.firebasedatabase.app";
-  const APP_VERSION = "v38";
+  const APP_VERSION = "v39";
   const DEFAULT_BASE_JOINED_FANS = 0;
   const SHARED_POLL_INTERVAL_MS = 1500;
   const ACTIVE_WALK_POLL_INTERVAL_MS = 900;
@@ -21,13 +21,13 @@
   const DEVICE_PROFILES = {
     ios: {
       platform: "ios",
-      linearThreshold: 1.18,
-      gravityThreshold: 1.38,
-      minIntervalMs: 210,
+      linearThreshold: 2.35,
+      gravityThreshold: 2.85,
+      minIntervalMs: 340,
       requiredConsecutiveSteps: 1,
-      stepMultiplier: 2.0,
-      calibrationMs: 250,
-      baselineAlpha: 0.90
+      stepMultiplier: 1.0,
+      calibrationMs: 380,
+      baselineAlpha: 0.93
     },
     android: {
       platform: "android",
@@ -433,45 +433,11 @@
   }
 
   function connectFirebaseStream() {
-    const root = getFirebaseRootUrl();
-    if (!root || window.location.protocol === "file:" || typeof window.EventSource !== "function") {
-      return;
+    // WebKit(iOS Chrome/Safari) 환경에서 SSE 장기 연결이 fetch와 충돌해 'Load failed'를 유발하므로 폴링 동기화로 일원화
+    if (memoryStore.sseSource) {
+      try { memoryStore.sseSource.close(); } catch (_) {}
+      memoryStore.sseSource = null;
     }
-
-    try {
-      if (memoryStore.sseSource) {
-        memoryStore.sseSource.close();
-        memoryStore.sseSource = null;
-      }
-
-      const es = new EventSource(`${root}.json`);
-      memoryStore.sseSource = es;
-
-      es.addEventListener("put", (evt) => {
-        try {
-          const parsed = JSON.parse(evt.data);
-          applyFirebasePatch(parsed.path, parsed.data);
-          setSyncState("synced");
-        } catch (_) {}
-      });
-
-      es.addEventListener("patch", (evt) => {
-        try {
-          const parsed = JSON.parse(evt.data);
-          const basePath = String(parsed.path || "/").replace(/\/+$/, "");
-          if (parsed.data && typeof parsed.data === "object") {
-            Object.entries(parsed.data).forEach(([k, v]) => {
-              applyFirebasePatch(`${basePath}/${k}`, v);
-            });
-          }
-          setSyncState("synced");
-        } catch (_) {}
-      });
-
-      es.onerror = () => {
-        loadFirebaseRealtimeSnapshot();
-      };
-    } catch (_) {}
   }
 
   async function syncVisitorToFirebase() {
@@ -584,39 +550,69 @@
   }
 
   let snapshotFailStreak = 0;
+  let isSnapshotLoading = false;
+
+  async function fetchJsonWithRetry(url, timeoutMs = 6000) {
+    let lastErr = null;
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const controller = typeof AbortController === "function" ? new AbortController() : null;
+      const tid = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+      try {
+        const sep = url.includes("?") ? "&" : "?";
+        const res = await fetch(`${url}${sep}t=${Date.now()}_${attempt}`, {
+          method: "GET",
+          cache: "no-store",
+          credentials: "omit",
+          signal: controller ? controller.signal : undefined
+        });
+        if (tid) clearTimeout(tid);
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+        return await res.json();
+      } catch (err) {
+        if (tid) clearTimeout(tid);
+        lastErr = err;
+        if (attempt === 0) {
+          await new Promise((r) => setTimeout(r, 250));
+        }
+      }
+    }
+    throw lastErr || new Error("네트워크오류");
+  }
 
   async function loadFirebaseRealtimeSnapshot() {
     const root = getFirebaseRootUrl();
-    if (!root || window.location.protocol === "file:") return;
+    if (!root || window.location.protocol === "file:" || isSnapshotLoading) return;
 
+    isSnapshotLoading = true;
     try {
-      const controller = typeof AbortController === "function" ? new AbortController() : null;
-      const tid = controller ? setTimeout(() => controller.abort(), 5000) : null;
-      const res = await fetch(`${root}.json?t=${Date.now()}`, {
-        cache: "no-store",
-        signal: controller ? controller.signal : undefined
-      });
-      if (tid) clearTimeout(tid);
+      const [singersData, stepLogsData, visitorsData] = await Promise.all([
+        fetchJsonWithRetry(`${root}/singers.json`),
+        fetchJsonWithRetry(`${root}/stepLogs.json`),
+        fetchJsonWithRetry(`${root}/visitors.json`)
+      ]);
 
-      if (!res.ok) {
-        snapshotFailStreak += 1;
-        if (snapshotFailStreak >= 2) {
-          setSyncState("error", `HTTP ${res.status}`);
-        }
-        return;
-      }
-      const data = await res.json();
       snapshotFailStreak = 0;
-      applyFirebaseSnapshotData(data);
+      applyFirebaseSnapshotData({
+        singers: singersData,
+        stepLogs: stepLogsData,
+        visitors: visitorsData
+      });
       setSyncState("synced");
     } catch (err) {
       snapshotFailStreak += 1;
       if (snapshotFailStreak >= 2 || memoryStore.syncState === "init") {
+        const rawMsg = err && err.message ? String(err.message) : "";
         const detail = err && err.name === "AbortError"
           ? "응답지연"
-          : (err && err.message ? String(err.message).slice(0, 18) : "연결확인");
+          : (/load failed|failed to fetch|networkerror/i.test(rawMsg)
+              ? "네트워크차단/재시도중"
+              : (rawMsg ? rawMsg.slice(0, 18) : "연결확인"));
         setSyncState("error", detail);
       }
+    } finally {
+      isSnapshotLoading = false;
     }
   }
 
@@ -1040,7 +1036,7 @@
     memoryStore.fractionalRemainder = 0;
     syncWalkingBlinkState();
     if (sensorBtnTextEl) sensorBtnTextEl.textContent = "걷는 중 (정지)";
-    showToast(activePlatform === "ios" ? "만보기 시작 (iOS 2배 감도)" : "만보기 시작");
+    showToast("만보기 시작");
 
     try {
       window.addEventListener("devicemotion", handleDeviceMotion);
