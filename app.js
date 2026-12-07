@@ -1,16 +1,16 @@
 (() => {
-  const STATE_KEY = "trotwork_v21_3_user_cache";
+  const STATE_KEY = "trotwork_v21_4_user_cache";
   const FIXED_STAR_KEY = "trotwork_fixed_star_id";
   const SHARE_URL = "https://tellabo.github.io/trotwork/";
 
-  // 실제 걸음/흔들기만 통과시키는 엄격한 센서 판정 기준
-  const STEP_MIN_INTERVAL_MS = 460;
-  const CALIBRATION_MS = 1200;
-  const CALIBRATION_MIN_SAMPLES = 8;
-  const LINEAR_STEP_THRESHOLD = 9.5;
-  const GRAVITY_STEP_THRESHOLD = 11.0;
-  const STEP_RETURN_RATIO = 0.35;
-  const REQUIRED_CONSECUTIVE_STEPS = 2;
+  // 자동 오작동은 막으면서 실제 걸음·흔들기는 확실히 잡는 균형 감도 설정
+  const STEP_MIN_INTERVAL_MS = 340;
+  const CALIBRATION_MS = 650;
+  const CALIBRATION_MIN_SAMPLES = 4;
+  const LINEAR_STEP_THRESHOLD = 4.6;
+  const GRAVITY_STEP_THRESHOLD = 5.4;
+  const STEP_RETURN_RATIO = 0.48;
+  const REQUIRED_CONSECUTIVE_STEPS = 1;
   const STEP_WINDOW_MS = 2200;
 
   const singersList =
@@ -405,7 +405,6 @@
       const lx = Number(lin.x || 0);
       const ly = Number(lin.y || 0);
       const lz = Number(lin.z || 0);
-      // 단순 노이즈/센서 드리프트 차단을 위해 크기를 계산
       return {
         rawMag: Math.sqrt(lx * lx + ly * ly + lz * lz),
         threshold: LINEAR_STEP_THRESHOLD
@@ -432,7 +431,7 @@
     const signal = extractMotionSignal(event);
     if (!signal) return;
 
-    // 시작 직후 1.2초 동안 정지/핸드폰 잡는 상태의 기준선 캘리브레이션 수행
+    // 시작 직후 0.65초 동안 기준선 캘리브레이션 수행
     if (now - sessionStartTimestamp < CALIBRATION_MS) {
       calibrationSamples.push(signal.rawMag);
       return;
@@ -447,10 +446,10 @@
       baselineMag = sum / calibrationSamples.length;
     }
 
-    // 기준선 대비 천천히 드리프트만 반영 (큰 움직임은 기준선을 끌어올리지 않음)
+    // 실제 걸음/흔들기일 때는 기준선을 급격히 끌어올리지 않고 정지 상태 드리프트만 완만히 보정
     const diff = Math.abs(signal.rawMag - baselineMag);
-    if (diff < signal.threshold * 0.4) {
-      baselineMag = baselineMag * 0.94 + signal.rawMag * 0.06;
+    if (diff < signal.threshold * 0.5) {
+      baselineMag = baselineMag * 0.92 + signal.rawMag * 0.08;
     }
 
     // 피크 감지 및 기준선 복귀 확인
