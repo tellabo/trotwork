@@ -1,11 +1,11 @@
 (() => {
-  const STATE_KEY = "trotwork_v46_user_cache";
+  const STATE_KEY = "trotwork_v47_user_cache";
   const FIXED_STAR_KEY = "trotwork_fixed_star_id";
   const CLIENT_ID_KEY = "trotwork_client_uid";
   const SHARE_URL = "https://tellabo.github.io/trotwork/";
   const DB_JSON_URL = "./db.json";
   const FIREBASE_DB_URL = "https://trotwork-22604-default-rtdb.asia-southeast1.firebasedatabase.app";
-  const APP_VERSION = "v46";
+  const APP_VERSION = "v47";
   const DEFAULT_BASE_JOINED_FANS = 0;
   const SHARED_POLL_INTERVAL_MS = 1500;
   const ACTIVE_WALK_POLL_INTERVAL_MS = 900;
@@ -846,10 +846,14 @@
     return { today, week, month, total };
   }
 
+  function getSortedSingersByName() {
+    return [...singersList].sort((a, b) => String(a.name).localeCompare(String(b.name), "ko-KR"));
+  }
+
   function populateSelectOptions() {
     if (!starSelectEl) return;
     starSelectEl.innerHTML = "";
-    singersList.forEach((s) => {
+    getSortedSingersByName().forEach((s) => {
       const opt = document.createElement("option");
       opt.value = s.id;
       opt.textContent = s.name;
@@ -864,7 +868,7 @@
   function renderPickerOptions() {
     if (!starPickerListEl) return;
     starPickerListEl.innerHTML = "";
-    singersList.forEach((s) => {
+    getSortedSingersByName().forEach((s) => {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = `picker-opt-btn ${s.id === state.selectedStarId ? "active" : ""}`;
