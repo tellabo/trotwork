@@ -1,8 +1,8 @@
 {
-  "version": "v45",
+  "version": "v46",
   "syncMode": "high_concurrency_delta_stream_and_smart_poll",
   "firebaseDbUrl": "https://trotwork-22604-default-rtdb.asia-southeast1.firebasedatabase.app",
-  "updatedAt": "2026-12-07T22:30:00+09:00",
+  "updatedAt": "2026-12-07T23:42:00+09:00",
   "baseJoinedFans": 0,
   "singers": [
     {
@@ -280,6 +280,14 @@
     {
       "id": "nam-jin",
       "name": "남진",
+      "baseToday": 0,
+      "baseWeek": 0,
+      "baseMonth": 0,
+      "baseTotal": 0
+    },
+    {
+      "id": "na-hoon-a",
+      "name": "나훈아",
       "baseToday": 0,
       "baseWeek": 0,
       "baseMonth": 0,

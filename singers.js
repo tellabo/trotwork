@@ -33,5 +33,6 @@ const TROT_SINGERS = [
   { id: "hwang-min-ho", name: "황민호", githubBaseSteps: 0 },
   { id: "han-gang", name: "한강", githubBaseSteps: 0 },
   { id: "kim-kyung-min", name: "김경민", githubBaseSteps: 0 },
-  { id: "nam-jin", name: "남진", githubBaseSteps: 0 }
+  { id: "nam-jin", name: "남진", githubBaseSteps: 0 },
+  { id: "na-hoon-a", name: "나훈아", githubBaseSteps: 0 }
 ];

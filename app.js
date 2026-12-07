@@ -1,11 +1,11 @@
 (() => {
-  const STATE_KEY = "trotwork_v45_user_cache";
+  const STATE_KEY = "trotwork_v46_user_cache";
   const FIXED_STAR_KEY = "trotwork_fixed_star_id";
   const CLIENT_ID_KEY = "trotwork_client_uid";
   const SHARE_URL = "https://tellabo.github.io/trotwork/";
   const DB_JSON_URL = "./db.json";
   const FIREBASE_DB_URL = "https://trotwork-22604-default-rtdb.asia-southeast1.firebasedatabase.app";
-  const APP_VERSION = "v45";
+  const APP_VERSION = "v46";
   const DEFAULT_BASE_JOINED_FANS = 0;
   const SHARED_POLL_INTERVAL_MS = 1500;
   const ACTIVE_WALK_POLL_INTERVAL_MS = 900;
@@ -103,7 +103,8 @@
           { id: "hwang-min-ho", name: "황민호", githubBaseSteps: 0 },
           { id: "han-gang", name: "한강", githubBaseSteps: 0 },
           { id: "kim-kyung-min", name: "김경민", githubBaseSteps: 0 },
-          { id: "nam-jin", name: "남진", githubBaseSteps: 0 }
+          { id: "nam-jin", name: "남진", githubBaseSteps: 0 },
+          { id: "na-hoon-a", name: "나훈아", githubBaseSteps: 0 }
         ];
 
   const brandPulseDotEl = document.getElementById("brand-pulse-dot");
