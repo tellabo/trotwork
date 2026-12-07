@@ -18,7 +18,7 @@
           <span class="pulse-dot"></span>
           <span class="brand-wordmark">TROT<span>WORK</span></span>
           <span class="no1-inline-chip" title="실시간 전체 1위">
-            👑 <strong id="leader-star-name">임영웅</strong> <em id="leader-star-steps">148,200</em>
+            👑 <strong id="leader-star-name">-</strong> <em id="leader-star-steps">0</em>
           </span>
         </div>
         <span id="all-fandom-steps" class="total-pill">팬덤 총 0보</span>
@@ -26,29 +26,29 @@
 
       <!-- 내 응원 스타 선택 & 걸음 현황 + 만보기 컨트롤 -->
       <section class="glass-panel hero-panel" aria-label="내 응원 스타 걸음 현황">
-        <!-- 모바일 네이티브 셀렉트 버튼 바 (캐시 고정) -->
+        <!-- 심플 & 고대비 가수 선택 셀렉트 버튼 -->
         <div class="picker-bar">
           <span class="picker-label">응원 가수</span>
           <div class="select-btn-box">
             <span id="select-display-text" class="select-display-text">임영웅</span>
-            <span class="select-arrow">선택 ▼</span>
+            <span class="select-arrow">▼</span>
             <select id="star-select" class="native-select-overlay" aria-label="응원 남자 가수 선택"></select>
           </div>
         </div>
 
         <div class="my-star-header">
           <div class="my-pick-left">
-            <span class="micro-label">MY PICK · <strong id="current-star-rank-text">1위</strong></span>
+            <span class="micro-label">MY PICK · <strong id="current-star-rank-text">0위</strong></span>
             <h1 id="current-star-name" class="selected-star-name">임영웅</h1>
           </div>
           <div class="star-total-box">
             <span class="micro-label">스타 총 누적</span>
-            <strong id="star-total-steps" class="gold-num">148,200</strong>
+            <strong id="star-total-steps" class="gold-num">0</strong>
           </div>
         </div>
 
-        <!-- 내 걸음 4단 (오늘 / 이번주 / 이번달 / 누적) -->
-        <div class="metric-strip" aria-label="내 걸음 카운터">
+        <!-- 선택한 가수별 내 걸음 4단 (오늘 / 이번주 / 이번달 / 누적) -->
+        <div class="metric-strip" aria-label="선택한 가수 내 걸음 카운터">
           <div class="metric-cell">
             <span class="m-label">오늘</span>
             <strong id="my-today-steps" class="m-val">0</strong>
@@ -67,16 +67,11 @@
           </div>
         </div>
 
-        <!-- 만보기 버튼 + 빠른 적립 -->
+        <!-- 만보기 버튼 단일 풀와이드 CTA -->
         <div class="action-row">
           <button type="button" id="toggle-sensor-btn" class="cta-orange-gold">
             <span id="sensor-btn-text">만보기 시작</span>
           </button>
-          <div class="test-chips">
-            <button type="button" class="chip-add" data-add="100">+100</button>
-            <button type="button" class="chip-add" data-add="500">+500</button>
-            <button type="button" class="chip-add" data-add="1000">+1K</button>
-          </div>
         </div>
       </section>
 
@@ -85,7 +80,7 @@
         <div class="ranking-top">
           <div class="ranking-title-group">
             <h2 class="section-heading">TOP 10</h2>
-            <span id="sensor-status-msg" class="status-inline">남자 가수 순위</span>
+            <span id="sensor-status-msg" class="status-inline">가수별 캐시 저장 · 깃허브 누적</span>
           </div>
           <span class="hint-inline">터치 시 가수 고정</span>
         </div>
@@ -113,9 +108,10 @@
         <!-- 1~10위 2열 5행 그리드 -->
         <div id="ranking-list" class="top10-grid"></div>
 
-        <!-- 하단 유틸 -->
+        <!-- 하단 유틸: 기록 공유 / 깃허브 반영 / 초기화 -->
         <div class="bottom-utils">
           <button type="button" id="share-walk-btn" class="util-btn primary">기록 공유</button>
+          <button type="button" id="sync-github-btn" class="util-btn sync">깃허브 반영</button>
           <button type="button" id="reset-demo-btn" class="util-btn ghost">초기화</button>
         </div>
       </section>

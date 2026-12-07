@@ -1,5 +1,5 @@
 (() => {
-  const STATE_KEY = "trotwork_v7_state";
+  const STATE_KEY = "trotwork_v11_user_cache";
   const FIXED_STAR_KEY = "trotwork_fixed_star_id";
 
   const starSelectEl = document.getElementById("star-select");
@@ -24,11 +24,11 @@
   const toggleSensorBtn = document.getElementById("toggle-sensor-btn");
   const sensorBtnTextEl = document.getElementById("sensor-btn-text");
   const sensorStatusMsgEl = document.getElementById("sensor-status-msg");
-  const stepAddBtns = document.querySelectorAll(".chip-add");
 
   const allFandomStepsEl = document.getElementById("all-fandom-steps");
   const rankingListEl = document.getElementById("ranking-list");
   const shareWalkBtn = document.getElementById("share-walk-btn");
+  const syncGithubBtn = document.getElementById("sync-github-btn");
   const resetDemoBtn = document.getElementById("reset-demo-btn");
   const toastEl = document.getElementById("toast");
 
@@ -46,6 +46,35 @@
     const weekKey = `${monDate.getFullYear()}-${String(monDate.getMonth() + 1).padStart(2, "0")}-${String(monDate.getDate()).padStart(2, "0")}`;
 
     return { dayKey, weekKey, monthKey };
+  }
+
+  function createEmptySingerEntry(keys) {
+    return {
+      dayKey: keys.dayKey,
+      weekKey: keys.weekKey,
+      monthKey: keys.monthKey,
+      today: 0,
+      week: 0,
+      month: 0,
+      total: 0
+    };
+  }
+
+  function normalizeSingerEntry(rawEntry, keys) {
+    if (!rawEntry) return createEmptySingerEntry(keys);
+    const today = rawEntry.dayKey === keys.dayKey ? Number(rawEntry.today || 0) : 0;
+    const week = rawEntry.weekKey === keys.weekKey ? Number(rawEntry.week || today) : today;
+    const month = rawEntry.monthKey === keys.monthKey ? Number(rawEntry.month || week) : week;
+    const total = Math.max(Number(rawEntry.total || 0), month);
+    return {
+      dayKey: keys.dayKey,
+      weekKey: keys.weekKey,
+      monthKey: keys.monthKey,
+      today,
+      week,
+      month,
+      total
+    };
   }
 
   function loadFixedStarId() {
@@ -67,58 +96,32 @@
   function loadState() {
     const keys = getDateKeys();
     const fixedId = loadFixedStarId();
+    const byStar = {};
+    TROT_SINGERS.forEach((s) => {
+      byStar[s.id] = createEmptySingerEntry(keys);
+    });
+
     try {
       const raw = JSON.parse(localStorage.getItem(STATE_KEY) || "null");
-      if (raw) {
-        const myToday = raw.dayKey === keys.dayKey ? Number(raw.myToday || 0) : 0;
-        const myWeek = raw.weekKey === keys.weekKey ? Number(raw.myWeek || myToday) : myToday;
-        const myMonth = raw.monthKey === keys.monthKey ? Number(raw.myMonth || myWeek) : myWeek;
-        const myTotal = Math.max(Number(raw.myTotal || 0), myMonth);
-
-        const othersToday = raw.dayKey === keys.dayKey ? Number(raw.othersToday || 0) : 0;
-        const othersWeek = raw.weekKey === keys.weekKey ? Number(raw.othersWeek || othersToday) : othersToday;
-        const othersMonth = raw.monthKey === keys.monthKey ? Number(raw.othersMonth || othersWeek) : othersWeek;
-        const othersTotal = Math.max(Number(raw.othersTotal || 0), othersMonth);
-
-        const candidateId = fixedId || raw.selectedStarId;
-        const selectedStarId = TROT_SINGERS.some((s) => s.id === candidateId)
-          ? candidateId
-          : TROT_SINGERS[0].id;
-
-        return {
-          selectedStarId,
-          dayKey: keys.dayKey,
-          weekKey: keys.weekKey,
-          monthKey: keys.monthKey,
-          myToday,
-          myWeek,
-          myMonth,
-          myTotal,
-          othersToday,
-          othersWeek,
-          othersMonth,
-          othersTotal,
-          myStepsByStar: raw.myStepsByStar || {},
-          othersStepsByStar: raw.othersStepsByStar || {}
-        };
+      if (raw && raw.byStar) {
+        TROT_SINGERS.forEach((s) => {
+          byStar[s.id] = normalizeSingerEntry(raw.byStar[s.id], keys);
+        });
       }
+      const candidateId = fixedId || (raw && raw.selectedStarId);
+      const selectedStarId = TROT_SINGERS.some((s) => s.id === candidateId)
+        ? candidateId
+        : TROT_SINGERS[0].id;
+
+      return {
+        selectedStarId,
+        byStar
+      };
     } catch (_) {}
 
     return {
       selectedStarId: fixedId || TROT_SINGERS[0].id,
-      dayKey: keys.dayKey,
-      weekKey: keys.weekKey,
-      monthKey: keys.monthKey,
-      myToday: 0,
-      myWeek: 0,
-      myMonth: 0,
-      myTotal: 0,
-      othersToday: 0,
-      othersWeek: 0,
-      othersMonth: 0,
-      othersTotal: 0,
-      myStepsByStar: {},
-      othersStepsByStar: {}
+      byStar
     };
   }
 
@@ -132,23 +135,17 @@
     } catch (_) {}
   }
 
-  function syncPeriodBoundaries() {
+  function getSingerEntry(starId) {
     const keys = getDateKeys();
-    if (state.dayKey !== keys.dayKey) {
-      state.dayKey = keys.dayKey;
-      state.myToday = 0;
-      state.othersToday = 0;
-    }
-    if (state.weekKey !== keys.weekKey) {
-      state.weekKey = keys.weekKey;
-      state.myWeek = 0;
-      state.othersWeek = 0;
-    }
-    if (state.monthKey !== keys.monthKey) {
-      state.monthKey = keys.monthKey;
-      state.myMonth = 0;
-      state.othersMonth = 0;
-    }
+    const current = normalizeSingerEntry(state.byStar[starId], keys);
+    state.byStar[starId] = current;
+    return current;
+  }
+
+  function syncAllSingerPeriods() {
+    TROT_SINGERS.forEach((s) => {
+      getSingerEntry(s.id);
+    });
   }
 
   let isWalking = false;
@@ -161,17 +158,30 @@
     return Number(num || 0).toLocaleString("ko-KR");
   }
 
+  function addStepsToSelectedStar(count) {
+    if (count <= 0) return;
+    syncAllSingerPeriods();
+
+    const entry = getSingerEntry(state.selectedStarId);
+    entry.today += count;
+    entry.week += count;
+    entry.month += count;
+    entry.total += count;
+
+    saveState();
+    renderAll();
+  }
+
   function getRankedSingers() {
+    syncAllSingerPeriods();
     const list = TROT_SINGERS.map((s) => {
-      const baseOthers = Number(s.othersTotalSteps || 0);
-      const addedOthers = Number(state.othersStepsByStar[s.id] || 0);
-      const othersSteps = baseOthers + addedOthers;
-      const myAdded = Number(state.myStepsByStar[s.id] || 0);
-      const totalSteps = othersSteps + myAdded;
+      const githubSteps = Number(s.githubBaseSteps || 0);
+      const myEntry = getSingerEntry(s.id);
+      const totalSteps = githubSteps + myEntry.total;
       return {
         ...s,
-        othersSteps,
-        myAdded,
+        githubSteps,
+        myEntry,
         totalSteps
       };
     });
@@ -180,34 +190,23 @@
     return list;
   }
 
-  function addSteps(myCount, othersCount = 0) {
-    if (myCount <= 0 && othersCount <= 0) return;
-    syncPeriodBoundaries();
+  function getFandomTotals() {
+    syncAllSingerPeriods();
+    let today = 0;
+    let week = 0;
+    let month = 0;
+    let total = 0;
 
-    const starId = state.selectedStarId;
+    TROT_SINGERS.forEach((s) => {
+      const githubSteps = Number(s.githubBaseSteps || 0);
+      const myEntry = getSingerEntry(s.id);
+      today += myEntry.today;
+      week += myEntry.week;
+      month += myEntry.month;
+      total += githubSteps + myEntry.total;
+    });
 
-    if (myCount > 0) {
-      state.myToday += myCount;
-      state.myWeek += myCount;
-      state.myMonth += myCount;
-      state.myTotal += myCount;
-      state.myStepsByStar[starId] = Number(state.myStepsByStar[starId] || 0) + myCount;
-    }
-
-    if (othersCount > 0) {
-      state.othersToday += othersCount;
-      state.othersWeek += othersCount;
-      state.othersMonth += othersCount;
-      state.othersTotal += othersCount;
-
-      const targetOtherStar = Math.random() < 0.5
-        ? starId
-        : TROT_SINGERS[Math.floor(Math.random() * Math.min(10, TROT_SINGERS.length))].id;
-      state.othersStepsByStar[targetOtherStar] = Number(state.othersStepsByStar[targetOtherStar] || 0) + othersCount;
-    }
-
-    saveState();
-    renderAll();
+    return { today, week, month, total };
   }
 
   function populateSelectOptions() {
@@ -225,17 +224,17 @@
 
   function renderAll() {
     const ranked = getRankedSingers();
+    const fandom = getFandomTotals();
     const leader = ranked[0];
-
-    let baseFandomTotal = 0;
-    ranked.forEach((r) => { baseFandomTotal += r.totalSteps; });
 
     const currentIdx = ranked.findIndex((s) => s.id === state.selectedStarId);
     const currentStar = currentIdx >= 0 ? ranked[currentIdx] : leader;
-    const currentRank = currentIdx >= 0 ? currentIdx + 1 : 1;
+    const hasAnySteps = fandom.total > 0;
+    const currentRank = hasAnySteps && currentIdx >= 0 ? currentIdx + 1 : 0;
+    const selectedMyEntry = getSingerEntry(state.selectedStarId);
 
-    leaderStarNameEl.textContent = leader.name;
-    leaderStarStepsEl.textContent = formatNumber(leader.totalSteps);
+    leaderStarNameEl.textContent = hasAnySteps ? leader.name : "-";
+    leaderStarStepsEl.textContent = formatNumber(hasAnySteps ? leader.totalSteps : 0);
 
     starSelectEl.value = currentStar.id;
     selectDisplayTextEl.textContent = currentStar.name;
@@ -243,27 +242,29 @@
     currentStarNameEl.textContent = currentStar.name;
     starTotalStepsEl.textContent = formatNumber(currentStar.totalSteps);
 
-    myTodayStepsEl.textContent = formatNumber(state.myToday);
-    myWeekStepsEl.textContent = formatNumber(state.myWeek);
-    myMonthStepsEl.textContent = formatNumber(state.myMonth);
-    myTotalStepsEl.textContent = formatNumber(state.myTotal);
+    // 선택한 가수에 저장된 내 걸음 4단 표시
+    myTodayStepsEl.textContent = formatNumber(selectedMyEntry.today);
+    myWeekStepsEl.textContent = formatNumber(selectedMyEntry.week);
+    myMonthStepsEl.textContent = formatNumber(selectedMyEntry.month);
+    myTotalStepsEl.textContent = formatNumber(selectedMyEntry.total);
 
-    fandomTodayStepsEl.textContent = formatNumber(state.myToday + state.othersToday);
-    fandomWeekStepsEl.textContent = formatNumber(state.myWeek + state.othersWeek);
-    fandomMonthStepsEl.textContent = formatNumber(state.myMonth + state.othersMonth);
-    fandomTotalStepsEl.textContent = formatNumber(baseFandomTotal);
-    allFandomStepsEl.textContent = `팬덤 총 ${formatNumber(baseFandomTotal)}보`;
+    // 전체 팬덤 합산 4단 표시
+    fandomTodayStepsEl.textContent = formatNumber(fandom.today);
+    fandomWeekStepsEl.textContent = formatNumber(fandom.week);
+    fandomMonthStepsEl.textContent = formatNumber(fandom.month);
+    fandomTotalStepsEl.textContent = formatNumber(fandom.total);
+    allFandomStepsEl.textContent = `팬덤 총 ${formatNumber(fandom.total)}보`;
 
     rankingListEl.innerHTML = "";
     ranked.slice(0, 10).forEach((star, idx) => {
-      const rank = idx + 1;
+      const displayRank = hasAnySteps ? idx + 1 : 0;
       const isSelected = star.id === state.selectedStarId;
 
       const cell = document.createElement("div");
-      cell.className = `rank-cell top${rank} ${isSelected ? "my-star" : ""}`;
+      cell.className = `rank-cell ${hasAnySteps ? `top${displayRank}` : ""} ${isSelected ? "my-star" : ""}`;
       cell.innerHTML = `
         <div class="rank-left">
-          <span class="rank-idx">${String(rank).padStart(2, "0")}</span>
+          <span class="rank-idx">${displayRank}</span>
           <span class="rank-name">${star.name}</span>
         </div>
         <span class="rank-score">${formatNumber(star.totalSteps)}</span>
@@ -279,8 +280,9 @@
     saveState();
     renderAll();
     const star = TROT_SINGERS.find((s) => s.id === starId);
+    const entry = getSingerEntry(starId);
     if (star) {
-      showToast(`${star.name} 고정 저장됨`);
+      showToast(`${star.name} · 내 걸음 ${formatNumber(entry.today)}보`);
     }
   }
 
@@ -302,8 +304,7 @@
       const now = Date.now();
       if (delta > 2.2 && now - lastStepTimestamp > 300) {
         lastStepTimestamp = now;
-        const otherDelta = Math.random() < 0.4 ? 3 : 0;
-        addSteps(1, otherDelta);
+        addStepsToSelectedStar(1);
       }
     }
     prevMag = mag;
@@ -348,7 +349,7 @@
     simTimerId = setInterval(() => {
       if (!isWalking) return;
       if (!sensorDetected) {
-        addSteps(2, 6);
+        addStepsToSelectedStar(2);
       }
     }, 1000);
   }
@@ -368,23 +369,17 @@
 
   toggleSensorBtn.addEventListener("click", togglePedometer);
 
-  stepAddBtns.forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const amount = Number(btn.dataset.add || 0);
-      addSteps(amount, Math.round(amount * 1.5));
-      showToast(`+${formatNumber(amount)}보 적립`);
-    });
-  });
-
   shareWalkBtn.addEventListener("click", async () => {
     const ranked = getRankedSingers();
+    const fandom = getFandomTotals();
     const idx = ranked.findIndex((s) => s.id === state.selectedStarId);
     const star = idx >= 0 ? ranked[idx] : ranked[0];
-    const rank = idx >= 0 ? idx + 1 : 1;
+    const rank = fandom.total > 0 && idx >= 0 ? idx + 1 : 0;
+    const myEntry = getSingerEntry(state.selectedStarId);
 
     const text = [
-      `TROTWORK · ${star.name} (${rank}위 · ${formatNumber(star.totalSteps)}보)`,
-      `오늘 ${formatNumber(state.myToday)} · 이번주 ${formatNumber(state.myWeek)} · 이번달 ${formatNumber(state.myMonth)} · 누적 ${formatNumber(state.myTotal)}`,
+      `TROTWORK · ${star.name} (${rank}위 · 스타 총 ${formatNumber(star.totalSteps)}보)`,
+      `${star.name} 내 걸음 - 오늘 ${formatNumber(myEntry.today)} · 이번주 ${formatNumber(myEntry.week)} · 이번달 ${formatNumber(myEntry.month)} · 누적 ${formatNumber(myEntry.total)}`,
       window.location.href
     ].join("\n");
 
@@ -396,15 +391,35 @@
     }
   });
 
+  syncGithubBtn.addEventListener("click", async () => {
+    const ranked = getRankedSingers();
+    const byId = new Map(ranked.map((r) => [r.id, r.totalSteps]));
+    const lines = TROT_SINGERS.map((s) => {
+      const updatedTotal = Number(byId.get(s.id) || 0);
+      return `  { id: "${s.id}", name: "${s.name}", githubBaseSteps: ${updatedTotal} }`;
+    });
+    const nextSingersFile = `const TROT_SINGERS = [
+${lines.join(",
+")}
+];
+`;
+
+    try {
+      await navigator.clipboard.writeText(nextSingersFile);
+      showToast("깃허브용 singers.js 복사됨");
+    } catch (_) {
+      showToast("복사 미지원 환경");
+    }
+  });
+
   resetDemoBtn.addEventListener("click", () => {
-    state.myToday = 0;
-    state.myWeek = 0;
-    state.myMonth = 0;
-    state.myTotal = 0;
-    state.myStepsByStar = {};
+    const keys = getDateKeys();
+    TROT_SINGERS.forEach((s) => {
+      state.byStar[s.id] = createEmptySingerEntry(keys);
+    });
     saveState();
     renderAll();
-    showToast("내 걸음 초기화 완료");
+    showToast("가수별 내 캐시 걸음 0 초기화");
   });
 
   populateSelectOptions();
