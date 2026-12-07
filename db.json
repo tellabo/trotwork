@@ -1,7 +1,7 @@
 {
-  "version": "v29",
-  "syncMode": "shared_base_plus_local_steps",
-  "updatedAt": "2026-12-07T20:20:00+09:00",
+  "version": "v30",
+  "syncMode": "shared_live_plus_local_cache",
+  "updatedAt": "2026-12-07T20:28:00+09:00",
   "baseJoinedFans": 0,
   "singers": [
     {

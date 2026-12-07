@@ -159,7 +159,6 @@ html, body {
   color: var(--gold-soft);
 }
 
-/* 카운터 패널 여백을 살짝 느슨하게 조정 */
 .glass-panel {
   position: relative;
   background: var(--surface-glass);
@@ -343,7 +342,6 @@ html, body {
   -webkit-text-fill-color: transparent;
 }
 
-/* 카운터 4단 간격 및 셀 패딩을 살짝 느슨하게 구성 */
 .metric-strip {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

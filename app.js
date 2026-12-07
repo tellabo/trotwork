@@ -1,23 +1,66 @@
 (() => {
-  const STATE_KEY = "trotwork_v29_user_cache";
+  const STATE_KEY = "trotwork_v30_user_cache";
   const FIXED_STAR_KEY = "trotwork_fixed_star_id";
   const CLIENT_ID_KEY = "trotwork_client_uid";
+  const SHARED_LIVE_KEY = "trotwork_shared_live_v30";
   const SHARE_URL = "https://tellabo.github.io/trotwork/";
   const DB_JSON_URL = "./db.json";
-  const APP_VERSION = "v29";
+  const APP_VERSION = "v30";
   const DEFAULT_BASE_JOINED_FANS = 0;
-  const SHARED_POLL_INTERVAL_MS = 25000;
+  const SHARED_POLL_INTERVAL_MS = 3000;
 
-  // 정지 상태(isWalking === false)에서는 절대 카운트되지 않으며,
-  // 미세 진동이나 손목 터치 오작동을 걸러내고 실제 걸을 때만 카운트되도록 감도를 낮춘 설정
-  const STEP_MIN_INTERVAL_MS = 320;
-  const CALIBRATION_MS = 550;
-  const CALIBRATION_MIN_SAMPLES = 4;
-  const LINEAR_STEP_THRESHOLD = 3.15;
-  const GRAVITY_STEP_THRESHOLD = 3.85;
+  // 보행 측정 기본 설정 (기종별 프로파일로 감도/보정 배율 적용)
+  const CALIBRATION_MS = 450;
+  const CALIBRATION_MIN_SAMPLES = 3;
   const STEP_RETURN_RATIO = 0.48;
-  const REQUIRED_CONSECUTIVE_STEPS = 2;
-  const STEP_WINDOW_MS = 2200;
+  const STEP_WINDOW_MS = 2400;
+
+  const DEVICE_PROFILES = {
+    ios: {
+      platform: "ios",
+      linearThreshold: 1.55,
+      gravityThreshold: 1.95,
+      minIntervalMs: 250,
+      requiredConsecutiveSteps: 1,
+      stepMultiplier: 1.0,
+      calibrationMs: 300,
+      baselineAlpha: 0.92
+    },
+    android: {
+      platform: "android",
+      linearThreshold: 3.15,
+      gravityThreshold: 3.85,
+      minIntervalMs: 320,
+      requiredConsecutiveSteps: 2,
+      stepMultiplier: 1.0,
+      calibrationMs: 550,
+      baselineAlpha: 0.94
+    },
+    default: {
+      platform: "default",
+      linearThreshold: 2.55,
+      gravityThreshold: 3.15,
+      minIntervalMs: 290,
+      requiredConsecutiveSteps: 2,
+      stepMultiplier: 1.0,
+      calibrationMs: 450,
+      baselineAlpha: 0.93
+    }
+  };
+
+  function detectDevicePlatform() {
+    const ua = String((navigator && navigator.userAgent) || "");
+    const maxTouch = Number((navigator && navigator.maxTouchPoints) || 0);
+    const isIOS =
+      /iPhone|iPad|iPod/i.test(ua) ||
+      (/Macintosh/i.test(ua) && maxTouch > 1);
+    if (isIOS) return "ios";
+    if (/Android/i.test(ua)) return "android";
+    return "default";
+  }
+
+  const activePlatform = detectDevicePlatform();
+  const deviceProfile = DEVICE_PROFILES[activePlatform] || DEVICE_PROFILES.default;
 
   const singersList =
     typeof TROT_SINGERS !== "undefined" && Array.isArray(TROT_SINGERS) && TROT_SINGERS.length > 0
@@ -83,10 +126,20 @@
     fixedStarId: singersList[0].id,
     state: null,
     sharedDbMap: {},
+    sharedLiveMap: {},
     sharedDbVersion: null,
     baseJoinedFans: DEFAULT_BASE_JOINED_FANS,
-    isNewLocalVisitor: false
+    isNewLocalVisitor: false,
+    clientId: "",
+    fractionalRemainder: 0
   };
+
+  let broadcastChannel = null;
+  try {
+    if (typeof window.BroadcastChannel === "function") {
+      broadcastChannel = new window.BroadcastChannel("trotwork_v30_realtime_bus");
+    }
+  } catch (_) {}
 
   function safeStorageGet(key) {
     try {
@@ -103,12 +156,13 @@
   }
 
   function registerCumulativeVisitor() {
-    const existingId = safeStorageGet(CLIENT_ID_KEY);
+    let existingId = safeStorageGet(CLIENT_ID_KEY);
     if (!existingId) {
-      const generatedId = `fan_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
-      safeStorageSet(CLIENT_ID_KEY, generatedId);
+      existingId = `fan_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+      safeStorageSet(CLIENT_ID_KEY, existingId);
       memoryStore.isNewLocalVisitor = true;
     }
+    memoryStore.clientId = existingId;
   }
 
   function getCumulativeJoinedFansCount() {
@@ -161,26 +215,105 @@
     };
   }
 
-  function getSharedBase(starId) {
-    const dbItem = memoryStore.sharedDbMap[starId];
-    if (dbItem) {
-      return {
-        today: Number(dbItem.baseToday || 0),
-        week: Number(dbItem.baseWeek || 0),
-        month: Number(dbItem.baseMonth || 0),
-        total: Number(dbItem.baseTotal || 0)
-      };
+  function readSharedLiveStore() {
+    const keys = getDateKeys();
+    try {
+      const rawStr = safeStorageGet(SHARED_LIVE_KEY);
+      const parsed = rawStr ? JSON.parse(rawStr) : null;
+      const byClient = parsed && parsed.byClient && typeof parsed.byClient === "object" ? parsed.byClient : {};
+      const normalizedByClient = {};
+      Object.keys(byClient).forEach((cid) => {
+        const starMap = byClient[cid] || {};
+        const nextStarMap = {};
+        singersList.forEach((s) => {
+          nextStarMap[s.id] = normalizeSingerEntry(starMap[s.id], keys);
+        });
+        normalizedByClient[cid] = nextStarMap;
+      });
+      return { byClient: normalizedByClient };
+    } catch (_) {
+      return { byClient: {} };
     }
+  }
+
+  function syncSharedLiveForClient(starId, entry) {
+    if (!memoryStore.clientId) return;
+    const store = readSharedLiveStore();
+    if (!store.byClient[memoryStore.clientId]) {
+      store.byClient[memoryStore.clientId] = {};
+    }
+    store.byClient[memoryStore.clientId][starId] = { ...entry };
+    safeStorageSet(SHARED_LIVE_KEY, JSON.stringify(store));
+    memoryStore.sharedLiveMap = computeAggregatedLiveMap(store);
+
+    if (broadcastChannel) {
+      try {
+        broadcastChannel.postMessage({
+          type: "shared_steps_update",
+          clientId: memoryStore.clientId,
+          starId,
+          entry: { ...entry }
+        });
+      } catch (_) {}
+    }
+  }
+
+  function computeAggregatedLiveMap(store) {
+    const keys = getDateKeys();
+    const agg = {};
+    singersList.forEach((s) => {
+      agg[s.id] = createEmptySingerEntry(keys);
+    });
+    const byClient = (store && store.byClient) || {};
+    Object.keys(byClient).forEach((cid) => {
+      const starMap = byClient[cid] || {};
+      singersList.forEach((s) => {
+        const norm = normalizeSingerEntry(starMap[s.id], keys);
+        agg[s.id].today += norm.today;
+        agg[s.id].week += norm.week;
+        agg[s.id].month += norm.month;
+        agg[s.id].total += norm.total;
+      });
+    });
+    return agg;
+  }
+
+  function getSharedBase(starId) {
+    const keys = getDateKeys();
+    const dbItem = memoryStore.sharedDbMap[starId];
+    const liveItem = normalizeSingerEntry(memoryStore.sharedLiveMap[starId], keys);
     const singer = singersList.find((s) => s.id === starId);
     const fallbackTotal = Number((singer && singer.githubBaseSteps) || 0);
-    return { today: 0, week: 0, month: 0, total: fallbackTotal };
+
+    const baseToday = Number((dbItem && dbItem.baseToday) || 0) + liveItem.today;
+    const baseWeek = Number((dbItem && dbItem.baseWeek) || 0) + liveItem.week;
+    const baseMonth = Number((dbItem && dbItem.baseMonth) || 0) + liveItem.month;
+    const baseTotal =
+      (dbItem && typeof dbItem.baseTotal === "number" ? Number(dbItem.baseTotal) : fallbackTotal) +
+      liveItem.total;
+
+    return {
+      today: baseToday,
+      week: baseWeek,
+      month: baseMonth,
+      total: baseTotal
+    };
   }
 
   async function loadSharedDbFile() {
-    if (window.location.protocol === "file:") return;
+    const liveStore = readSharedLiveStore();
+    memoryStore.sharedLiveMap = computeAggregatedLiveMap(liveStore);
+
+    if (window.location.protocol === "file:") {
+      renderAll();
+      return;
+    }
     try {
       const res = await fetch(`${DB_JSON_URL}?t=${Date.now()}`, { cache: "no-store" });
-      if (!res.ok) return;
+      if (!res.ok) {
+        renderAll();
+        return;
+      }
       const data = await res.json();
       if (data && typeof data.version === "string" && data.version.trim()) {
         memoryStore.sharedDbVersion = data.version.trim();
@@ -196,9 +329,11 @@
           }
         });
         memoryStore.sharedDbMap = nextMap;
-        renderAll();
       }
-    } catch (_) {}
+      renderAll();
+    } catch (_) {
+      renderAll();
+    }
   }
 
   function loadFixedStarId() {
@@ -285,18 +420,24 @@
     return Number(num || 0).toLocaleString("ko-KR");
   }
 
-  function addStepsToSelectedStar(count) {
+  function addStepsToSelectedStar(rawCount) {
     // 수동으로 만보기를 시작한 활성 상태에서만 걸음을 적립 (자동 적립 원천 차단)
-    if (isWalking !== true || count <= 0) return;
+    if (isWalking !== true || rawCount <= 0) return;
     syncAllSingerPeriods();
 
+    const adjustedFloat = rawCount * Number(deviceProfile.stepMultiplier || 1) + memoryStore.fractionalRemainder;
+    const integerSteps = Math.floor(adjustedFloat);
+    memoryStore.fractionalRemainder = Math.max(0, adjustedFloat - integerSteps);
+    if (integerSteps <= 0) return;
+
     const entry = getSingerEntry(state.selectedStarId);
-    entry.today += count;
-    entry.week += count;
-    entry.month += count;
-    entry.total += count;
+    entry.today += integerSteps;
+    entry.week += integerSteps;
+    entry.month += integerSteps;
+    entry.total += integerSteps;
 
     saveState();
+    syncSharedLiveForClient(state.selectedStarId, entry);
     renderAll();
   }
 
@@ -481,7 +622,7 @@
       const lz = Number(lin.z || 0);
       return {
         rawMag: Math.sqrt(lx * lx + ly * ly + lz * lz),
-        threshold: LINEAR_STEP_THRESHOLD
+        threshold: deviceProfile.linearThreshold
       };
     }
 
@@ -491,7 +632,7 @@
       const gz = Number(grav.z || 0);
       return {
         rawMag: Math.sqrt(gx * gx + gy * gy + gz * gz),
-        threshold: GRAVITY_STEP_THRESHOLD
+        threshold: deviceProfile.gravityThreshold
       };
     }
 
@@ -505,7 +646,8 @@
     const signal = extractMotionSignal(event);
     if (!signal) return;
 
-    if (now - sessionStartTimestamp < CALIBRATION_MS) {
+    const calWindow = Number(deviceProfile.calibrationMs || CALIBRATION_MS);
+    if (now - sessionStartTimestamp < calWindow) {
       calibrationSamples.push(signal.rawMag);
       return;
     }
@@ -520,19 +662,23 @@
     }
 
     const diff = Math.abs(signal.rawMag - baselineMag);
+    const alpha = Number(deviceProfile.baselineAlpha || 0.93);
     if (diff < signal.threshold * 0.5) {
-      baselineMag = baselineMag * 0.94 + signal.rawMag * 0.06;
+      baselineMag = baselineMag * alpha + signal.rawMag * (1 - alpha);
     }
 
+    const minInterval = Number(deviceProfile.minIntervalMs || 290);
+    const reqSteps = Number(deviceProfile.requiredConsecutiveSteps || 2);
+
     if (!awaitingPeakReturn) {
-      if (diff >= signal.threshold && now - lastStepTimestamp >= STEP_MIN_INTERVAL_MS) {
+      if (diff >= signal.threshold && now - lastStepTimestamp >= minInterval) {
         awaitingPeakReturn = true;
         lastStepTimestamp = now;
 
         candidatePeakTimestamps = candidatePeakTimestamps.filter((ts) => now - ts <= STEP_WINDOW_MS);
         candidatePeakTimestamps.push(now);
 
-        if (candidatePeakTimestamps.length >= REQUIRED_CONSECUTIVE_STEPS) {
+        if (candidatePeakTimestamps.length >= reqSteps) {
           const gained = candidatePeakTimestamps.length;
           candidatePeakTimestamps = [];
           addStepsToSelectedStar(gained);
@@ -561,9 +707,10 @@
     baselineMag = null;
     awaitingPeakReturn = false;
     candidatePeakTimestamps = [];
+    memoryStore.fractionalRemainder = 0;
     syncWalkingBlinkState();
     if (sensorBtnTextEl) sensorBtnTextEl.textContent = "걷는 중 (정지)";
-    showToast("만보기 측정 시작 · 걸을 때 카운트됩니다");
+    showToast(`만보기 시작 (${activePlatform.toUpperCase()} 보정 적용)`);
 
     try {
       window.addEventListener("devicemotion", handleDeviceMotion);
@@ -576,6 +723,7 @@
     calibrationSamples = [];
     baselineMag = null;
     candidatePeakTimestamps = [];
+    memoryStore.fractionalRemainder = 0;
     try {
       window.removeEventListener("devicemotion", handleDeviceMotion);
     } catch (_) {}
@@ -690,6 +838,24 @@
     });
   }
 
+  window.addEventListener("storage", (e) => {
+    if (e && e.key === SHARED_LIVE_KEY) {
+      const liveStore = readSharedLiveStore();
+      memoryStore.sharedLiveMap = computeAggregatedLiveMap(liveStore);
+      renderAll();
+    }
+  });
+
+  if (broadcastChannel) {
+    broadcastChannel.addEventListener("message", (event) => {
+      if (event && event.data && event.data.type === "shared_steps_update") {
+        const liveStore = readSharedLiveStore();
+        memoryStore.sharedLiveMap = computeAggregatedLiveMap(liveStore);
+        renderAll();
+      }
+    });
+  }
+
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") {
       loadSharedDbFile();
@@ -703,6 +869,7 @@
   }, SHARED_POLL_INTERVAL_MS);
 
   populateSelectOptions();
+  syncSharedLiveForClient(state.selectedStarId, getSingerEntry(state.selectedStarId));
   renderAll();
   loadSharedDbFile();
 })();
