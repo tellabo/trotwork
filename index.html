@@ -12,7 +12,7 @@
 <body>
   <div class="stage-bg">
     <div class="app-shell">
-      <!-- 미스터트롯 무대 오디션 방송 감각 헤더 -->
+      <!-- 방송 오디션 타이틀 헤더 -->
       <header class="broadcast-header">
         <div class="program-top-bar">
           <span class="live-badge">● FANDOM WALKING SHOW</span>
@@ -31,7 +31,7 @@
           </div>
           <div class="star-info-col">
             <div class="star-rank-line">
-              <span id="current-star-rank-badge" class="rank-pill">현재 1위</span>
+              <span id="current-star-rank-badge" class="rank-pill">현재 1위 · 眞</span>
               <span id="current-star-title" class="star-title-text">미스터트롯 眞 · 영웅시대</span>
             </div>
             <h2 id="current-star-name" class="star-name-heading">임영웅</h2>
@@ -39,21 +39,51 @@
           <button type="button" id="open-star-picker-btn" class="change-star-btn">가수 변경</button>
         </div>
 
-        <!-- 스타 누적 걸음수 전광판 -->
+        <!-- 기간별 내 걸음 카운터 (오늘 / 이번주 / 이번달 / 누적) -->
+        <div class="period-counter-block" aria-label="내 기간별 걸음 카운터">
+          <div class="period-block-head">
+            <span class="period-block-title">내 걸음 카운터</span>
+            <span id="my-walk-metrics" class="period-metrics-sub">0 kcal · 0.00 km</span>
+          </div>
+          <div class="period-grid-4">
+            <div class="period-box">
+              <span class="period-tag">오늘</span>
+              <strong id="my-today-steps" class="period-val">0</strong>
+              <span class="period-unit">걸음</span>
+            </div>
+            <div class="period-box">
+              <span class="period-tag">이번주</span>
+              <strong id="my-week-steps" class="period-val">0</strong>
+              <span class="period-unit">걸음</span>
+            </div>
+            <div class="period-box">
+              <span class="period-tag">이번달</span>
+              <strong id="my-month-steps" class="period-val">0</strong>
+              <span class="period-unit">걸음</span>
+            </div>
+            <div class="period-box highlight">
+              <span class="period-tag">누적</span>
+              <strong id="my-total-steps" class="period-val">0</strong>
+              <span class="period-unit">걸음</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 선택 스타 누적 걸음수 전광판 -->
         <div class="scoreboard-box">
           <div class="score-row-main">
-            <span class="score-label">스타 누적 응원 걸음수</span>
+            <span class="score-label">선택 스타 전체 누적 걸음 (내 걸음 + 다른 팬들 걸음)</span>
             <strong id="star-total-steps" class="score-number">0</strong>
             <span class="score-unit">걸음</span>
           </div>
           <div class="score-sub-grid">
             <div class="sub-stat">
-              <span>오늘 내가 보탠 걸음</span>
-              <strong id="my-today-steps">0 걸음</strong>
+              <span>다른 팬들 누적 걸음</span>
+              <strong id="star-others-steps">0 보</strong>
             </div>
             <div class="sub-stat">
-              <span>칼로리 · 거리</span>
-              <strong id="my-walk-metrics">0 kcal · 0.00 km</strong>
+              <span>이 스타에 내가 보탠 걸음</span>
+              <strong id="star-my-contrib">+0 보</strong>
             </div>
           </div>
         </div>
@@ -89,7 +119,7 @@
         <div id="star-grid" class="star-grid"></div>
       </section>
 
-      <!-- 실시간 스타 걸음수 순위표 (미스터트롯 眞·善·美 전광판 스타일) -->
+      <!-- 실시간 스타 걸음수 순위표 -->
       <section class="ranking-stage-card" aria-label="실시간 팬덤 걸음수 랭킹">
         <div class="ranking-header">
           <div>
@@ -97,8 +127,38 @@
             <h3>실시간 트롯 스타 걸음수 순위</h3>
           </div>
           <div class="total-fandom-badge">
-            <span>전체 팬덤 합산</span>
+            <span>전체 스타 누적 합산</span>
             <strong id="all-fandom-steps">0보</strong>
+          </div>
+        </div>
+
+        <!-- 팬덤 전체 누적 카운터 (오늘 / 이번주 / 이번달 / 누적) -->
+        <div class="period-counter-block fandom-period" aria-label="전체 팬덤 기간별 걸음 카운터">
+          <div class="period-block-head">
+            <span class="period-block-title">전체 스타 팬덤 합산 카운터</span>
+            <span class="period-metrics-sub">내 걸음 + 다른 팬들 걸음</span>
+          </div>
+          <div class="period-grid-4">
+            <div class="period-box">
+              <span class="period-tag">오늘</span>
+              <strong id="fandom-today-steps" class="period-val">0</strong>
+              <span class="period-unit">걸음</span>
+            </div>
+            <div class="period-box">
+              <span class="period-tag">이번주</span>
+              <strong id="fandom-week-steps" class="period-val">0</strong>
+              <span class="period-unit">걸음</span>
+            </div>
+            <div class="period-box">
+              <span class="period-tag">이번달</span>
+              <strong id="fandom-month-steps" class="period-val">0</strong>
+              <span class="period-unit">걸음</span>
+            </div>
+            <div class="period-box highlight">
+              <span class="period-tag">누적</span>
+              <strong id="fandom-total-steps" class="period-val">0</strong>
+              <span class="period-unit">걸음</span>
+            </div>
           </div>
         </div>
 
