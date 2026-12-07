@@ -1,7 +1,8 @@
 {
-  "version": "v30",
-  "syncMode": "shared_live_plus_local_cache",
-  "updatedAt": "2026-12-07T20:28:00+09:00",
+  "version": "v32",
+  "syncMode": "firebase_rtdb_plus_local_steps",
+  "firebaseDbUrl": "https://trotwork-22604-default-rtdb.asia-southeast1.firebasedatabase.app",
+  "updatedAt": "2026-12-07T20:51:00+09:00",
   "baseJoinedFans": 0,
   "singers": [
     {

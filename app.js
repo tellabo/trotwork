@@ -1,13 +1,14 @@
 (() => {
-  const STATE_KEY = "trotwork_v30_user_cache";
+  const STATE_KEY = "trotwork_v32_user_cache";
   const FIXED_STAR_KEY = "trotwork_fixed_star_id";
   const CLIENT_ID_KEY = "trotwork_client_uid";
-  const SHARED_LIVE_KEY = "trotwork_shared_live_v30";
   const SHARE_URL = "https://tellabo.github.io/trotwork/";
   const DB_JSON_URL = "./db.json";
-  const APP_VERSION = "v30";
+  const FIREBASE_DB_URL = "https://trotwork-22604-default-rtdb.asia-southeast1.firebasedatabase.app";
+  const APP_VERSION = "v32";
   const DEFAULT_BASE_JOINED_FANS = 0;
-  const SHARED_POLL_INTERVAL_MS = 3000;
+  const SHARED_POLL_INTERVAL_MS = 3500;
+  const SYNC_FLUSH_INTERVAL_MS = 1200;
 
   // 보행 측정 기본 설정 (기종별 프로파일로 감도/보정 배율 적용)
   const CALIBRATION_MS = 450;
@@ -122,54 +123,6 @@
   const joinedFansCountEl = document.getElementById("joined-fans-count");
   const toastEl = document.getElementById("toast");
 
-  const memoryStore = {
-    fixedStarId: singersList[0].id,
-    state: null,
-    sharedDbMap: {},
-    sharedLiveMap: {},
-    sharedDbVersion: null,
-    baseJoinedFans: DEFAULT_BASE_JOINED_FANS,
-    isNewLocalVisitor: false,
-    clientId: "",
-    fractionalRemainder: 0
-  };
-
-  let broadcastChannel = null;
-  try {
-    if (typeof window.BroadcastChannel === "function") {
-      broadcastChannel = new window.BroadcastChannel("trotwork_v30_realtime_bus");
-    }
-  } catch (_) {}
-
-  function safeStorageGet(key) {
-    try {
-      return window.localStorage.getItem(key);
-    } catch (_) {
-      return null;
-    }
-  }
-
-  function safeStorageSet(key, value) {
-    try {
-      window.localStorage.setItem(key, value);
-    } catch (_) {}
-  }
-
-  function registerCumulativeVisitor() {
-    let existingId = safeStorageGet(CLIENT_ID_KEY);
-    if (!existingId) {
-      existingId = `fan_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
-      safeStorageSet(CLIENT_ID_KEY, existingId);
-      memoryStore.isNewLocalVisitor = true;
-    }
-    memoryStore.clientId = existingId;
-  }
-
-  function getCumulativeJoinedFansCount() {
-    const baseCount = Number(memoryStore.baseJoinedFans || DEFAULT_BASE_JOINED_FANS);
-    return baseCount + (memoryStore.isNewLocalVisitor ? 1 : 0);
-  }
-
   function getDateKeys() {
     const now = new Date();
     const y = now.getFullYear();
@@ -215,109 +168,209 @@
     };
   }
 
-  function readSharedLiveStore() {
-    const keys = getDateKeys();
+  const memoryStore = {
+    fixedStarId: singersList[0].id,
+    state: null,
+    sharedDbMap: {},
+    firebaseSingersMap: {},
+    firebaseVisitorsCount: 0,
+    baseJoinedFans: DEFAULT_BASE_JOINED_FANS,
+    isNewLocalVisitor: false,
+    clientId: "",
+    fractionalRemainder: 0,
+    pendingDeltaByStar: {},
+    flushTimerId: null,
+    isFlushing: false
+  };
+
+  function safeStorageGet(key) {
     try {
-      const rawStr = safeStorageGet(SHARED_LIVE_KEY);
-      const parsed = rawStr ? JSON.parse(rawStr) : null;
-      const byClient = parsed && parsed.byClient && typeof parsed.byClient === "object" ? parsed.byClient : {};
-      const normalizedByClient = {};
-      Object.keys(byClient).forEach((cid) => {
-        const starMap = byClient[cid] || {};
-        const nextStarMap = {};
-        singersList.forEach((s) => {
-          nextStarMap[s.id] = normalizeSingerEntry(starMap[s.id], keys);
-        });
-        normalizedByClient[cid] = nextStarMap;
-      });
-      return { byClient: normalizedByClient };
+      return window.localStorage.getItem(key);
     } catch (_) {
-      return { byClient: {} };
+      return null;
     }
   }
 
-  function syncSharedLiveForClient(starId, entry) {
-    if (!memoryStore.clientId) return;
-    const store = readSharedLiveStore();
-    if (!store.byClient[memoryStore.clientId]) {
-      store.byClient[memoryStore.clientId] = {};
-    }
-    store.byClient[memoryStore.clientId][starId] = { ...entry };
-    safeStorageSet(SHARED_LIVE_KEY, JSON.stringify(store));
-    memoryStore.sharedLiveMap = computeAggregatedLiveMap(store);
-
-    if (broadcastChannel) {
-      try {
-        broadcastChannel.postMessage({
-          type: "shared_steps_update",
-          clientId: memoryStore.clientId,
-          starId,
-          entry: { ...entry }
-        });
-      } catch (_) {}
-    }
+  function safeStorageSet(key, value) {
+    try {
+      window.localStorage.setItem(key, value);
+    } catch (_) {}
   }
 
-  function computeAggregatedLiveMap(store) {
-    const keys = getDateKeys();
-    const agg = {};
-    singersList.forEach((s) => {
-      agg[s.id] = createEmptySingerEntry(keys);
-    });
-    const byClient = (store && store.byClient) || {};
-    Object.keys(byClient).forEach((cid) => {
-      const starMap = byClient[cid] || {};
-      singersList.forEach((s) => {
-        const norm = normalizeSingerEntry(starMap[s.id], keys);
-        agg[s.id].today += norm.today;
-        agg[s.id].week += norm.week;
-        agg[s.id].month += norm.month;
-        agg[s.id].total += norm.total;
+  function registerCumulativeVisitor() {
+    let existingId = safeStorageGet(CLIENT_ID_KEY);
+    if (!existingId) {
+      existingId = `fan_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+      safeStorageSet(CLIENT_ID_KEY, existingId);
+      memoryStore.isNewLocalVisitor = true;
+    }
+    memoryStore.clientId = existingId;
+  }
+
+  function getCumulativeJoinedFansCount() {
+    const baseCount = Number(memoryStore.baseJoinedFans || DEFAULT_BASE_JOINED_FANS);
+    const remoteVisitors = Number(memoryStore.firebaseVisitorsCount || 0);
+    const localExtra = memoryStore.isNewLocalVisitor ? 1 : 0;
+    return baseCount + Math.max(remoteVisitors, localExtra);
+  }
+
+  function getFirebaseRootUrl() {
+    return String(FIREBASE_DB_URL || "").replace(/\/+$/, "");
+  }
+
+  async function syncVisitorToFirebase() {
+    const root = getFirebaseRootUrl();
+    if (!root || window.location.protocol === "file:" || !memoryStore.clientId) return;
+    try {
+      const visitorUrl = `${root}/visitors/${encodeURIComponent(memoryStore.clientId)}.json`;
+      await fetch(visitorUrl, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          platform: activePlatform,
+          version: APP_VERSION,
+          updatedAt: Date.now()
+        })
       });
-    });
-    return agg;
+    } catch (_) {}
   }
 
-  function getSharedBase(starId) {
+  function queueFirebaseStepDelta(starId, stepsDelta) {
+    if (!starId || stepsDelta <= 0) return;
+    const prev = Number(memoryStore.pendingDeltaByStar[starId] || 0);
+    memoryStore.pendingDeltaByStar[starId] = prev + stepsDelta;
+
+    if (!memoryStore.flushTimerId) {
+      memoryStore.flushTimerId = setTimeout(() => {
+        memoryStore.flushTimerId = null;
+        flushFirebaseStepDeltas();
+      }, SYNC_FLUSH_INTERVAL_MS);
+    }
+  }
+
+  async function flushFirebaseStepDeltas() {
+    const root = getFirebaseRootUrl();
+    if (!root || window.location.protocol === "file:" || memoryStore.isFlushing) return;
+
+    const entries = Object.entries(memoryStore.pendingDeltaByStar).filter(([, v]) => Number(v) > 0);
+    if (entries.length === 0) return;
+
+    memoryStore.isFlushing = true;
+    memoryStore.pendingDeltaByStar = {};
+
     const keys = getDateKeys();
+
+    try {
+      for (const [starId, deltaRaw] of entries) {
+        const delta = Math.floor(Number(deltaRaw || 0));
+        if (delta <= 0) continue;
+
+        const starUrl = `${root}/singers/${encodeURIComponent(starId)}.json`;
+        const currentRes = await fetch(`${starUrl}?t=${Date.now()}`, { cache: "no-store" });
+        const currentRaw = currentRes.ok ? await currentRes.json() : null;
+        const normalized = normalizeSingerEntry(currentRaw, keys);
+
+        const nextEntry = {
+          dayKey: keys.dayKey,
+          weekKey: keys.weekKey,
+          monthKey: keys.monthKey,
+          today: normalized.today + delta,
+          week: normalized.week + delta,
+          month: normalized.month + delta,
+          total: normalized.total + delta,
+          updatedAt: Date.now()
+        };
+
+        await fetch(starUrl, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(nextEntry)
+        });
+
+        memoryStore.firebaseSingersMap[starId] = nextEntry;
+      }
+      renderAll();
+    } catch (_) {
+      // 전송 실패 시 큐에 다시 합산하여 다음 주기에 재시도
+      entries.forEach(([starId, deltaRaw]) => {
+        const currentQueued = Number(memoryStore.pendingDeltaByStar[starId] || 0);
+        memoryStore.pendingDeltaByStar[starId] = currentQueued + Number(deltaRaw || 0);
+      });
+    } finally {
+      memoryStore.isFlushing = false;
+      if (Object.values(memoryStore.pendingDeltaByStar).some((v) => Number(v) > 0) && !memoryStore.flushTimerId) {
+        memoryStore.flushTimerId = setTimeout(() => {
+          memoryStore.flushTimerId = null;
+          flushFirebaseStepDeltas();
+        }, SYNC_FLUSH_INTERVAL_MS);
+      }
+    }
+  }
+
+  async function loadFirebaseRealtimeSnapshot() {
+    const root = getFirebaseRootUrl();
+    if (!root || window.location.protocol === "file:") return;
+    const keys = getDateKeys();
+
+    try {
+      const res = await fetch(`${root}.json?t=${Date.now()}`, { cache: "no-store" });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (!data || typeof data !== "object") return;
+
+      if (data.visitors && typeof data.visitors === "object") {
+        memoryStore.firebaseVisitorsCount = Object.keys(data.visitors).length;
+      }
+
+      if (data.singers && typeof data.singers === "object") {
+        const nextMap = {};
+        singersList.forEach((s) => {
+          const rawStar = data.singers[s.id];
+          if (rawStar) {
+            nextMap[s.id] = normalizeSingerEntry(rawStar, keys);
+          }
+        });
+        memoryStore.firebaseSingersMap = nextMap;
+      }
+
+      renderAll();
+    } catch (_) {}
+  }
+
+  // 공용 기준치(db.json / githubBaseSteps) + Firebase Realtime Database에 누적된 전체 팬덤 걸음수 반환
+  // (내 기기 개인 걸음수 myEntry는 아래 getRankedSingers / getFandomTotals에서 별도로 1회만 합산)
+  function getSharedBase(starId) {
     const dbItem = memoryStore.sharedDbMap[starId];
-    const liveItem = normalizeSingerEntry(memoryStore.sharedLiveMap[starId], keys);
     const singer = singersList.find((s) => s.id === starId);
     const fallbackTotal = Number((singer && singer.githubBaseSteps) || 0);
 
-    const baseToday = Number((dbItem && dbItem.baseToday) || 0) + liveItem.today;
-    const baseWeek = Number((dbItem && dbItem.baseWeek) || 0) + liveItem.week;
-    const baseMonth = Number((dbItem && dbItem.baseMonth) || 0) + liveItem.month;
-    const baseTotal =
-      (dbItem && typeof dbItem.baseTotal === "number" ? Number(dbItem.baseTotal) : fallbackTotal) +
-      liveItem.total;
+    const staticBase = dbItem
+      ? {
+          today: Number(dbItem.baseToday || 0),
+          week: Number(dbItem.baseWeek || 0),
+          month: Number(dbItem.baseMonth || 0),
+          total: typeof dbItem.baseTotal === "number" ? Number(dbItem.baseTotal) : fallbackTotal
+        }
+      : { today: 0, week: 0, month: 0, total: fallbackTotal };
+
+    const keys = getDateKeys();
+    const remote = normalizeSingerEntry(memoryStore.firebaseSingersMap[starId], keys);
+    const queued = Number(memoryStore.pendingDeltaByStar[starId] || 0);
 
     return {
-      today: baseToday,
-      week: baseWeek,
-      month: baseMonth,
-      total: baseTotal
+      today: staticBase.today + remote.today + queued,
+      week: staticBase.week + remote.week + queued,
+      month: staticBase.month + remote.month + queued,
+      total: staticBase.total + remote.total + queued
     };
   }
 
   async function loadSharedDbFile() {
-    const liveStore = readSharedLiveStore();
-    memoryStore.sharedLiveMap = computeAggregatedLiveMap(liveStore);
-
-    if (window.location.protocol === "file:") {
-      renderAll();
-      return;
-    }
+    if (window.location.protocol === "file:") return;
     try {
       const res = await fetch(`${DB_JSON_URL}?t=${Date.now()}`, { cache: "no-store" });
-      if (!res.ok) {
-        renderAll();
-        return;
-      }
+      if (!res.ok) return;
       const data = await res.json();
-      if (data && typeof data.version === "string" && data.version.trim()) {
-        memoryStore.sharedDbVersion = data.version.trim();
-      }
       if (data && typeof data.baseJoinedFans === "number" && Number.isFinite(data.baseJoinedFans)) {
         memoryStore.baseJoinedFans = Math.max(0, Math.floor(data.baseJoinedFans));
       }
@@ -329,11 +382,9 @@
           }
         });
         memoryStore.sharedDbMap = nextMap;
+        renderAll();
       }
-      renderAll();
-    } catch (_) {
-      renderAll();
-    }
+    } catch (_) {}
   }
 
   function loadFixedStarId() {
@@ -436,8 +487,8 @@
     entry.month += integerSteps;
     entry.total += integerSteps;
 
+    queueFirebaseStepDelta(state.selectedStarId, integerSteps);
     saveState();
-    syncSharedLiveForClient(state.selectedStarId, entry);
     renderAll();
   }
 
@@ -446,6 +497,7 @@
     const list = singersList.map((s) => {
       const shared = getSharedBase(s.id);
       const myEntry = getSingerEntry(s.id);
+      // 공용(Firebase + 기준치) + 내 개인 걸음수 (각 1회씩만 합산)
       const totalSteps = shared.total + myEntry.total;
       return {
         ...s,
@@ -729,6 +781,7 @@
     } catch (_) {}
     syncWalkingBlinkState();
     if (sensorBtnTextEl) sensorBtnTextEl.textContent = "만보기 시작";
+    flushFirebaseStepDeltas();
     showToast("만보기 측정 정지");
   }
 
@@ -838,38 +891,24 @@
     });
   }
 
-  window.addEventListener("storage", (e) => {
-    if (e && e.key === SHARED_LIVE_KEY) {
-      const liveStore = readSharedLiveStore();
-      memoryStore.sharedLiveMap = computeAggregatedLiveMap(liveStore);
-      renderAll();
-    }
-  });
-
-  if (broadcastChannel) {
-    broadcastChannel.addEventListener("message", (event) => {
-      if (event && event.data && event.data.type === "shared_steps_update") {
-        const liveStore = readSharedLiveStore();
-        memoryStore.sharedLiveMap = computeAggregatedLiveMap(liveStore);
-        renderAll();
-      }
-    });
-  }
-
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") {
       loadSharedDbFile();
+      loadFirebaseRealtimeSnapshot();
+    } else {
+      flushFirebaseStepDeltas();
     }
   });
 
   setInterval(() => {
     if (document.visibilityState === "visible") {
-      loadSharedDbFile();
+      loadFirebaseRealtimeSnapshot();
     }
   }, SHARED_POLL_INTERVAL_MS);
 
   populateSelectOptions();
-  syncSharedLiveForClient(state.selectedStarId, getSingerEntry(state.selectedStarId));
   renderAll();
+  syncVisitorToFirebase();
   loadSharedDbFile();
+  loadFirebaseRealtimeSnapshot();
 })();
