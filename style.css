@@ -454,12 +454,20 @@ html, body {
   color: var(--text-sub);
 }
 
-/* 좌측 열 위~아래 1~5위, 우측 열 위~아래 6~10위 2열 5행 그리드 */
-.top10-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: repeat(5, 36px);
-  grid-auto-flow: column;
+/* 좌측 열 위~아래 1~5위, 우측 열 위~아래 6~10위 2열 컬럼 레이아웃 */
+.top10-columns {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  gap: 5px;
+  width: 100%;
+}
+
+.top10-col {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
   gap: 5px;
 }
 

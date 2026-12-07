@@ -1,13 +1,17 @@
 (() => {
-  const STATE_KEY = "trotwork_v21_user_cache";
+  const STATE_KEY = "trotwork_v21_3_user_cache";
   const FIXED_STAR_KEY = "trotwork_fixed_star_id";
   const SHARE_URL = "https://tellabo.github.io/trotwork/";
 
-  // 엄격한 보행/흔들기 판정 상수 (미세 진동·터치 노이즈 차단)
-  const STEP_MIN_INTERVAL_MS = 420;
-  const LINEAR_STEP_THRESHOLD = 5.4;
-  const GRAVITY_STEP_THRESHOLD = 6.2;
-  const STEP_RETURN_RATIO = 0.45;
+  // 실제 걸음/흔들기만 통과시키는 엄격한 센서 판정 기준
+  const STEP_MIN_INTERVAL_MS = 460;
+  const CALIBRATION_MS = 1200;
+  const CALIBRATION_MIN_SAMPLES = 8;
+  const LINEAR_STEP_THRESHOLD = 9.5;
+  const GRAVITY_STEP_THRESHOLD = 11.0;
+  const STEP_RETURN_RATIO = 0.35;
+  const REQUIRED_CONSECUTIVE_STEPS = 2;
+  const STEP_WINDOW_MS = 2200;
 
   const singersList =
     typeof TROT_SINGERS !== "undefined" && Array.isArray(TROT_SINGERS) && TROT_SINGERS.length > 0
@@ -62,7 +66,8 @@
   const toggleSensorBtn = document.getElementById("toggle-sensor-btn");
   const sensorBtnTextEl = document.getElementById("sensor-btn-text");
 
-  const rankingListEl = document.getElementById("ranking-list");
+  const rankingColLeftEl = document.getElementById("ranking-col-left");
+  const rankingColRightEl = document.getElementById("ranking-col-right");
   const shareWalkBtn = document.getElementById("share-walk-btn");
   const toastEl = document.getElementById("toast");
 
@@ -203,9 +208,10 @@
   let isWalking = false;
   let lastStepTimestamp = 0;
   let sessionStartTimestamp = 0;
-  let linearBaseline = null;
-  let gravityBaseline = null;
+  let calibrationSamples = [];
+  let baselineMag = null;
   let awaitingPeakReturn = false;
+  let candidatePeakTimestamps = [];
   let pickerOpen = false;
 
   function formatNumber(num) {
@@ -309,14 +315,21 @@
     }
   }
 
-  function getOrderedTop10ForGrid(ranked) {
-    const top10 = ranked.slice(0, 10);
-    const ordered = [];
-    for (let row = 0; row < 5; row++) {
-      if (top10[row]) ordered.push({ star: top10[row], rankIndex: row });
-      if (top10[row + 5]) ordered.push({ star: top10[row + 5], rankIndex: row + 5 });
-    }
-    return ordered;
+  function buildRankCell(star, rankIndex, hasAnySteps) {
+    const displayRank = hasAnySteps ? rankIndex + 1 : 0;
+    const isSelected = star.id === state.selectedStarId;
+
+    const cell = document.createElement("div");
+    cell.className = `rank-cell ${hasAnySteps ? `top${displayRank}` : ""} ${isSelected ? "my-star" : ""}`;
+    cell.innerHTML = `
+      <div class="rank-left">
+        <span class="rank-idx">${displayRank}</span>
+        <span class="rank-name">${star.name}</span>
+      </div>
+      <span class="rank-score">${formatNumber(star.totalSteps)}</span>
+    `;
+    cell.addEventListener("click", () => selectStar(star.id));
+    return cell;
   }
 
   function renderAll() {
@@ -355,24 +368,19 @@
       renderPickerOptions();
     }
 
-    if (rankingListEl) {
-      rankingListEl.innerHTML = "";
-      const gridItems = getOrderedTop10ForGrid(ranked);
-      gridItems.forEach(({ star, rankIndex }) => {
-        const displayRank = hasAnySteps ? rankIndex + 1 : 0;
-        const isSelected = star.id === state.selectedStarId;
+    if (rankingColLeftEl && rankingColRightEl) {
+      rankingColLeftEl.innerHTML = "";
+      rankingColRightEl.innerHTML = "";
+      const top10 = ranked.slice(0, 10);
 
-        const cell = document.createElement("div");
-        cell.className = `rank-cell ${hasAnySteps ? `top${displayRank}` : ""} ${isSelected ? "my-star" : ""}`;
-        cell.innerHTML = `
-          <div class="rank-left">
-            <span class="rank-idx">${displayRank}</span>
-            <span class="rank-name">${star.name}</span>
-          </div>
-          <span class="rank-score">${formatNumber(star.totalSteps)}</span>
-        `;
-        cell.addEventListener("click", () => selectStar(star.id));
-        rankingListEl.appendChild(cell);
+      // 좌측 열 위->아래 1~5위
+      top10.slice(0, 5).forEach((star, idx) => {
+        rankingColLeftEl.appendChild(buildRankCell(star, idx, hasAnySteps));
+      });
+
+      // 우측 열 위->아래 6~10위
+      top10.slice(5, 10).forEach((star, idx) => {
+        rankingColRightEl.appendChild(buildRankCell(star, idx + 5, hasAnySteps));
       });
     }
   }
@@ -389,55 +397,78 @@
     }
   }
 
-  function handleDeviceMotion(event) {
-    if (!isWalking) return;
-
-    const now = Date.now();
-    // 버튼 클릭 직후 500ms 동안 터치/버튼 반동으로 인한 오작동 방지
-    if (now - sessionStartTimestamp < 500) return;
-
+  function extractMotionSignal(event) {
     const lin = event.acceleration;
     const grav = event.accelerationIncludingGravity;
-
-    let mag = null;
-    let threshold = LINEAR_STEP_THRESHOLD;
 
     if (lin && (lin.x !== null || lin.y !== null || lin.z !== null)) {
       const lx = Number(lin.x || 0);
       const ly = Number(lin.y || 0);
       const lz = Number(lin.z || 0);
-      mag = Math.sqrt(lx * lx + ly * ly + lz * lz);
-      if (linearBaseline === null) {
-        linearBaseline = mag;
-        return;
-      }
-      linearBaseline = linearBaseline * 0.85 + mag * 0.15;
-      mag = Math.abs(mag - linearBaseline);
-      threshold = LINEAR_STEP_THRESHOLD;
-    } else if (grav && (grav.x !== null || grav.y !== null || grav.z !== null)) {
+      // 단순 노이즈/센서 드리프트 차단을 위해 크기를 계산
+      return {
+        rawMag: Math.sqrt(lx * lx + ly * ly + lz * lz),
+        threshold: LINEAR_STEP_THRESHOLD
+      };
+    }
+
+    if (grav && (grav.x !== null || grav.y !== null || grav.z !== null)) {
       const gx = Number(grav.x || 0);
       const gy = Number(grav.y || 0);
       const gz = Number(grav.z || 0);
-      const rawGrav = Math.sqrt(gx * gx + gy * gy + gz * gz);
-      if (gravityBaseline === null) {
-        gravityBaseline = rawGrav;
-        return;
-      }
-      gravityBaseline = gravityBaseline * 0.85 + rawGrav * 0.15;
-      mag = Math.abs(rawGrav - gravityBaseline);
-      threshold = GRAVITY_STEP_THRESHOLD;
+      return {
+        rawMag: Math.sqrt(gx * gx + gy * gy + gz * gz),
+        threshold: GRAVITY_STEP_THRESHOLD
+      };
     }
 
-    if (mag === null) return;
+    return null;
+  }
 
-    // 한 걸음 피크가 올라간 뒤 기준선 아래로 내려와야 다음 걸음을 인정
+  function handleDeviceMotion(event) {
+    if (!isWalking) return;
+
+    const now = Date.now();
+    const signal = extractMotionSignal(event);
+    if (!signal) return;
+
+    // 시작 직후 1.2초 동안 정지/핸드폰 잡는 상태의 기준선 캘리브레이션 수행
+    if (now - sessionStartTimestamp < CALIBRATION_MS) {
+      calibrationSamples.push(signal.rawMag);
+      return;
+    }
+
+    if (baselineMag === null) {
+      if (calibrationSamples.length < CALIBRATION_MIN_SAMPLES) {
+        calibrationSamples.push(signal.rawMag);
+        return;
+      }
+      const sum = calibrationSamples.reduce((acc, v) => acc + v, 0);
+      baselineMag = sum / calibrationSamples.length;
+    }
+
+    // 기준선 대비 천천히 드리프트만 반영 (큰 움직임은 기준선을 끌어올리지 않음)
+    const diff = Math.abs(signal.rawMag - baselineMag);
+    if (diff < signal.threshold * 0.4) {
+      baselineMag = baselineMag * 0.94 + signal.rawMag * 0.06;
+    }
+
+    // 피크 감지 및 기준선 복귀 확인
     if (!awaitingPeakReturn) {
-      if (mag >= threshold && now - lastStepTimestamp >= STEP_MIN_INTERVAL_MS) {
+      if (diff >= signal.threshold && now - lastStepTimestamp >= STEP_MIN_INTERVAL_MS) {
         awaitingPeakReturn = true;
         lastStepTimestamp = now;
-        addStepsToSelectedStar(1);
+
+        candidatePeakTimestamps = candidatePeakTimestamps.filter((ts) => now - ts <= STEP_WINDOW_MS);
+        candidatePeakTimestamps.push(now);
+
+        if (candidatePeakTimestamps.length >= REQUIRED_CONSECUTIVE_STEPS) {
+          const gained = candidatePeakTimestamps.length;
+          candidatePeakTimestamps = [];
+          addStepsToSelectedStar(gained);
+        }
       }
-    } else if (mag <= threshold * STEP_RETURN_RATIO) {
+    } else if (diff <= signal.threshold * STEP_RETURN_RATIO) {
       awaitingPeakReturn = false;
     }
   }
@@ -456,9 +487,10 @@
     isWalking = true;
     sessionStartTimestamp = now;
     lastStepTimestamp = 0;
-    linearBaseline = null;
-    gravityBaseline = null;
+    calibrationSamples = [];
+    baselineMag = null;
     awaitingPeakReturn = false;
+    candidatePeakTimestamps = [];
     syncWalkingBlinkState();
     if (sensorBtnTextEl) sensorBtnTextEl.textContent = "걷는 중 (정지)";
     showToast("만보기 측정 시작 · 걸을 때 카운트됩니다");
@@ -471,8 +503,9 @@
   function stopPedometerSession() {
     isWalking = false;
     awaitingPeakReturn = false;
-    linearBaseline = null;
-    gravityBaseline = null;
+    calibrationSamples = [];
+    baselineMag = null;
+    candidatePeakTimestamps = [];
     try {
       window.removeEventListener("devicemotion", handleDeviceMotion);
     } catch (_) {}
