@@ -1,11 +1,11 @@
 (() => {
-  const STATE_KEY = "trotwork_v37_user_cache";
+  const STATE_KEY = "trotwork_v38_user_cache";
   const FIXED_STAR_KEY = "trotwork_fixed_star_id";
   const CLIENT_ID_KEY = "trotwork_client_uid";
   const SHARE_URL = "https://tellabo.github.io/trotwork/";
   const DB_JSON_URL = "./db.json";
   const FIREBASE_DB_URL = "https://trotwork-22604-default-rtdb.asia-southeast1.firebasedatabase.app";
-  const APP_VERSION = "v37";
+  const APP_VERSION = "v38";
   const DEFAULT_BASE_JOINED_FANS = 0;
   const SHARED_POLL_INTERVAL_MS = 1500;
   const ACTIVE_WALK_POLL_INTERVAL_MS = 900;
@@ -480,15 +480,19 @@
     setSyncState("syncing");
     try {
       const visitorUrl = `${root}/visitors/${encodeURIComponent(memoryStore.clientId)}.json`;
+      const vCtrl = typeof AbortController === "function" ? new AbortController() : null;
+      const vTid = vCtrl ? setTimeout(() => vCtrl.abort(), 5000) : null;
       const res = await fetch(visitorUrl, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
+        signal: vCtrl ? vCtrl.signal : undefined,
         body: JSON.stringify({
           platform: activePlatform,
           version: APP_VERSION,
           updatedAt: Date.now()
         })
       });
+      if (vTid) clearTimeout(vTid);
       if (!res.ok) {
         setSyncState("error", `HTTP ${res.status}`);
         return;
@@ -579,21 +583,40 @@
     }
   }
 
+  let snapshotFailStreak = 0;
+
   async function loadFirebaseRealtimeSnapshot() {
     const root = getFirebaseRootUrl();
     if (!root || window.location.protocol === "file:") return;
 
     try {
-      const res = await fetch(`${root}.json?t=${Date.now()}`, { cache: "no-store" });
+      const controller = typeof AbortController === "function" ? new AbortController() : null;
+      const tid = controller ? setTimeout(() => controller.abort(), 5000) : null;
+      const res = await fetch(`${root}.json?t=${Date.now()}`, {
+        cache: "no-store",
+        signal: controller ? controller.signal : undefined
+      });
+      if (tid) clearTimeout(tid);
+
       if (!res.ok) {
-        setSyncState("error", `HTTP ${res.status}`);
+        snapshotFailStreak += 1;
+        if (snapshotFailStreak >= 2) {
+          setSyncState("error", `HTTP ${res.status}`);
+        }
         return;
       }
       const data = await res.json();
+      snapshotFailStreak = 0;
       applyFirebaseSnapshotData(data);
       setSyncState("synced");
-    } catch (_) {
-      setSyncState("error", "읽기실패");
+    } catch (err) {
+      snapshotFailStreak += 1;
+      if (snapshotFailStreak >= 2 || memoryStore.syncState === "init") {
+        const detail = err && err.name === "AbortError"
+          ? "응답지연"
+          : (err && err.message ? String(err.message).slice(0, 18) : "연결확인");
+        setSyncState("error", detail);
+      }
     }
   }
 
@@ -1297,11 +1320,15 @@
           ts: Date.now()
         };
         const logUrl = `${root}/stepLogs/${encodeURIComponent(starId)}/${encodeURIComponent(logKey)}.json`;
+        const pCtrl = typeof AbortController === "function" ? new AbortController() : null;
+        const pTid = pCtrl ? setTimeout(() => pCtrl.abort(), 5000) : null;
         const putRes = await fetch(logUrl, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
+          signal: pCtrl ? pCtrl.signal : undefined,
           body: JSON.stringify(logPayload)
         });
+        if (pTid) clearTimeout(pTid);
         if (!putRes.ok) {
           throw new Error(`HTTP ${putRes.status}`);
         }
