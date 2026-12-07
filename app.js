@@ -1,7 +1,8 @@
 (() => {
-  const STATE_KEY = "trotwork_v21_4_user_cache";
+  const STATE_KEY = "trotwork_v23_user_cache";
   const FIXED_STAR_KEY = "trotwork_fixed_star_id";
   const SHARE_URL = "https://tellabo.github.io/trotwork/";
+  const DB_JSON_URL = "./db.json";
 
   // 자동 오작동은 막으면서 실제 걸음·흔들기는 확실히 잡는 균형 감도 설정
   const STEP_MIN_INTERVAL_MS = 340;
@@ -73,7 +74,8 @@
 
   const memoryStore = {
     fixedStarId: singersList[0].id,
-    state: null
+    state: null,
+    sharedDbMap: {}
   };
 
   function safeStorageGet(key) {
@@ -133,6 +135,40 @@
       month,
       total
     };
+  }
+
+  function getSharedBase(starId) {
+    const dbItem = memoryStore.sharedDbMap[starId];
+    if (dbItem) {
+      return {
+        today: Number(dbItem.baseToday || 0),
+        week: Number(dbItem.baseWeek || 0),
+        month: Number(dbItem.baseMonth || 0),
+        total: Number(dbItem.baseTotal || 0)
+      };
+    }
+    const singer = singersList.find((s) => s.id === starId);
+    const fallbackTotal = Number((singer && singer.githubBaseSteps) || 0);
+    return { today: 0, week: 0, month: 0, total: fallbackTotal };
+  }
+
+  async function loadSharedDbFile() {
+    if (window.location.protocol === "file:") return;
+    try {
+      const res = await fetch(`${DB_JSON_URL}?t=${Date.now()}`, { cache: "no-store" });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data && Array.isArray(data.singers)) {
+        const nextMap = {};
+        data.singers.forEach((item) => {
+          if (item && item.id) {
+            nextMap[item.id] = item;
+          }
+        });
+        memoryStore.sharedDbMap = nextMap;
+        renderAll();
+      }
+    } catch (_) {}
   }
 
   function loadFixedStarId() {
@@ -235,12 +271,12 @@
   function getRankedSingers() {
     syncAllSingerPeriods();
     const list = singersList.map((s) => {
-      const githubSteps = Number(s.githubBaseSteps || 0);
+      const shared = getSharedBase(s.id);
       const myEntry = getSingerEntry(s.id);
-      const totalSteps = githubSteps + myEntry.total;
+      const totalSteps = shared.total + myEntry.total;
       return {
         ...s,
-        githubSteps,
+        shared,
         myEntry,
         totalSteps
       };
@@ -258,12 +294,12 @@
     let total = 0;
 
     singersList.forEach((s) => {
-      const githubSteps = Number(s.githubBaseSteps || 0);
+      const shared = getSharedBase(s.id);
       const myEntry = getSingerEntry(s.id);
-      today += myEntry.today;
-      week += myEntry.week;
-      month += myEntry.month;
-      total += githubSteps + myEntry.total;
+      today += shared.today + myEntry.today;
+      week += shared.week + myEntry.week;
+      month += shared.month + myEntry.month;
+      total += shared.total + myEntry.total;
     });
 
     return { today, week, month, total };
@@ -431,7 +467,6 @@
     const signal = extractMotionSignal(event);
     if (!signal) return;
 
-    // 시작 직후 0.65초 동안 기준선 캘리브레이션 수행
     if (now - sessionStartTimestamp < CALIBRATION_MS) {
       calibrationSamples.push(signal.rawMag);
       return;
@@ -446,13 +481,11 @@
       baselineMag = sum / calibrationSamples.length;
     }
 
-    // 실제 걸음/흔들기일 때는 기준선을 급격히 끌어올리지 않고 정지 상태 드리프트만 완만히 보정
     const diff = Math.abs(signal.rawMag - baselineMag);
     if (diff < signal.threshold * 0.5) {
       baselineMag = baselineMag * 0.92 + signal.rawMag * 0.08;
     }
 
-    // 피크 감지 및 기준선 복귀 확인
     if (!awaitingPeakReturn) {
       if (diff >= signal.threshold && now - lastStepTimestamp >= STEP_MIN_INTERVAL_MS) {
         awaitingPeakReturn = true;
@@ -621,4 +654,5 @@
 
   populateSelectOptions();
   renderAll();
+  loadSharedDbFile();
 })();

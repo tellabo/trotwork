@@ -1,0 +1,166 @@
+{
+  "version": "v23",
+  "updatedAt": "2026-12-07T19:55:00+09:00",
+  "singers": [
+    {
+      "id": "lim-young-woong",
+      "name": "임영웅",
+      "baseToday": 0,
+      "baseWeek": 0,
+      "baseMonth": 0,
+      "baseTotal": 0
+    },
+    {
+      "id": "kim-yong-bin",
+      "name": "김용빈",
+      "baseToday": 0,
+      "baseWeek": 0,
+      "baseMonth": 0,
+      "baseTotal": 0
+    },
+    {
+      "id": "lee-chan-won",
+      "name": "이찬원",
+      "baseToday": 0,
+      "baseWeek": 0,
+      "baseMonth": 0,
+      "baseTotal": 0
+    },
+    {
+      "id": "park-seo-jin",
+      "name": "박서진",
+      "baseToday": 0,
+      "baseWeek": 0,
+      "baseMonth": 0,
+      "baseTotal": 0
+    },
+    {
+      "id": "young-tak",
+      "name": "영탁",
+      "baseToday": 0,
+      "baseWeek": 0,
+      "baseMonth": 0,
+      "baseTotal": 0
+    },
+    {
+      "id": "jang-min-ho",
+      "name": "장민호",
+      "baseToday": 0,
+      "baseWeek": 0,
+      "baseMonth": 0,
+      "baseTotal": 0
+    },
+    {
+      "id": "son-tae-jin",
+      "name": "손태진",
+      "baseToday": 0,
+      "baseWeek": 0,
+      "baseMonth": 0,
+      "baseTotal": 0
+    },
+    {
+      "id": "sung-ri",
+      "name": "성리",
+      "baseToday": 0,
+      "baseWeek": 0,
+      "baseMonth": 0,
+      "baseTotal": 0
+    },
+    {
+      "id": "park-ji-hyun",
+      "name": "박지현",
+      "baseToday": 0,
+      "baseWeek": 0,
+      "baseMonth": 0,
+      "baseTotal": 0
+    },
+    {
+      "id": "ahn-sung-hoon",
+      "name": "안성훈",
+      "baseToday": 0,
+      "baseWeek": 0,
+      "baseMonth": 0,
+      "baseTotal": 0
+    },
+    {
+      "id": "jeong-dong-won",
+      "name": "정동원",
+      "baseToday": 0,
+      "baseWeek": 0,
+      "baseMonth": 0,
+      "baseTotal": 0
+    },
+    {
+      "id": "kim-hee-jae",
+      "name": "김희재",
+      "baseToday": 0,
+      "baseWeek": 0,
+      "baseMonth": 0,
+      "baseTotal": 0
+    },
+    {
+      "id": "son-bin-ah",
+      "name": "손빈아",
+      "baseToday": 0,
+      "baseWeek": 0,
+      "baseMonth": 0,
+      "baseTotal": 0
+    },
+    {
+      "id": "jang-han-byul",
+      "name": "장한별",
+      "baseToday": 0,
+      "baseWeek": 0,
+      "baseMonth": 0,
+      "baseTotal": 0
+    },
+    {
+      "id": "kang-moon-kyung",
+      "name": "강문경",
+      "baseToday": 0,
+      "baseWeek": 0,
+      "baseMonth": 0,
+      "baseTotal": 0
+    },
+    {
+      "id": "song-min-jun",
+      "name": "송민준",
+      "baseToday": 0,
+      "baseWeek": 0,
+      "baseMonth": 0,
+      "baseTotal": 0
+    },
+    {
+      "id": "shin-seung-tae",
+      "name": "신승태",
+      "baseToday": 0,
+      "baseWeek": 0,
+      "baseMonth": 0,
+      "baseTotal": 0
+    },
+    {
+      "id": "choi-su-ho",
+      "name": "최수호",
+      "baseToday": 0,
+      "baseWeek": 0,
+      "baseMonth": 0,
+      "baseTotal": 0
+    },
+    {
+      "id": "cheon-rok-dam",
+      "name": "천록담",
+      "baseToday": 0,
+      "baseWeek": 0,
+      "baseMonth": 0,
+      "baseTotal": 0
+    },
+    {
+      "id": "jin-hae-sung",
+      "name": "진해성",
+      "baseToday": 0,
+      "baseWeek": 0,
+      "baseMonth": 0,
+      "baseTotal": 0
+    }
+  ]
+}

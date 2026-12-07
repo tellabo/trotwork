@@ -56,7 +56,6 @@ html, body {
   gap: 7px;
 }
 
-/* 상단 바 */
 .top-bar {
   display: flex;
   align-items: center;
@@ -142,7 +141,6 @@ html, body {
   color: var(--gold-soft);
 }
 
-/* 공통 글래스 패널 */
 .glass-panel {
   position: relative;
   background: var(--surface-glass);
@@ -164,7 +162,6 @@ html, body {
   border-color: rgba(255, 168, 52, 0.3);
 }
 
-/* 가수 선택 컨트롤 */
 .picker-bar {
   display: flex;
   align-items: center;
@@ -238,7 +235,6 @@ html, body {
   flex-shrink: 0;
 }
 
-/* 20명 전체 가수 선택 그리드 팝오버 */
 .picker-popover {
   position: relative;
   background: #141319;
@@ -296,7 +292,6 @@ html, body {
   color: var(--orange-core);
 }
 
-/* 내 응원 스타 행 */
 .my-star-header {
   display: flex;
   align-items: center;
@@ -328,7 +323,6 @@ html, body {
   -webkit-text-fill-color: transparent;
 }
 
-/* 4단 카운터 */
 .metric-strip {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -382,7 +376,6 @@ html, body {
   color: var(--gold-soft);
 }
 
-/* 만보기 시작 버튼 (메인 CTA) */
 .action-row {
   display: flex;
   align-items: center;
@@ -537,7 +530,6 @@ html, body {
   flex-shrink: 0;
 }
 
-/* 하단 트로트워크 공유하기 버튼 */
 .bottom-utils {
   display: flex;
   width: 100%;
