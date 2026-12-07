@@ -71,16 +71,19 @@
 
       <!-- 2. 내 응원 스타 선택 & 걸음 현황 + 만보기 컨트롤 + 트로트워크 공유하기 -->
       <section class="glass-panel hero-panel" aria-label="내 응원 스타 걸음 현황">
-        <!-- 심플 & 고대비 가수 선택 버튼 -->
+        <!-- 네이티브 select + 커스텀 패널 이중 안전 구성으로 20명 모두 확실히 선택 가능 -->
         <div class="picker-bar">
-          <span class="picker-label">응원 가수</span>
-          <button type="button" id="star-picker-trigger" class="select-btn-box" aria-expanded="false" aria-controls="star-picker-popover">
-            <span id="select-display-text" class="select-display-text">임영웅</span>
-            <span class="select-arrow">▼</span>
-          </button>
+          <label for="star-select" class="picker-label">응원 가수</label>
+          <div class="picker-control-wrap">
+            <select id="star-select" class="native-singer-select" aria-label="응원 가수 선택"></select>
+            <button type="button" id="star-picker-trigger" class="select-btn-box" aria-expanded="false" aria-controls="star-picker-popover">
+              <span id="select-display-text" class="select-display-text">임영웅</span>
+              <span class="select-arrow">▼</span>
+            </button>
+          </div>
         </div>
 
-        <!-- 헤더 바 없이 바로 가수 목록 버튼만 노출되는 팝오버 -->
+        <!-- 20명 전체 가수 선택 그리드 -->
         <div id="star-picker-popover" class="picker-popover hidden" role="listbox" aria-label="남자 트로트 가수 목록">
           <div id="star-picker-list" class="picker-option-grid"></div>
         </div>
