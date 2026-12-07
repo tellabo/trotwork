@@ -60,39 +60,53 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
-  min-height: 30px;
+  gap: 8px;
+  min-height: 32px;
 }
 
 .brand-lockup {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   min-width: 0;
 }
 
 .pulse-dot {
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   background: var(--orange-core);
   box-shadow: 0 0 8px var(--orange-core);
   flex-shrink: 0;
+  transition: transform 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.brand-wordmark {
-  font-family: 'Montserrat', sans-serif;
-  font-size: 14px;
-  font-weight: 900;
-  letter-spacing: 1.4px;
-  color: var(--text-pure);
+.pulse-dot.walking-blink {
+  background: #ffd97d;
+  box-shadow: 0 0 14px rgba(255, 179, 71, 0.95);
+  animation: dotBlink 0.75s ease-in-out infinite;
+}
+
+@keyframes dotBlink {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1.25);
+  }
+  50% {
+    opacity: 0.2;
+    transform: scale(0.75);
+  }
+}
+
+.brand-logo-wrap {
+  display: inline-flex;
+  align-items: center;
   flex-shrink: 0;
 }
 
-.brand-wordmark span {
-  background: var(--og-gradient);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+.trotwork-logo-svg {
+  display: block;
+  filter: drop-shadow(0 2px 8px rgba(255, 138, 36, 0.25));
 }
 
 .no1-inline-chip {
@@ -102,7 +116,7 @@ html, body {
   background: rgba(255, 138, 36, 0.14);
   border: 1px solid var(--border-gold);
   border-radius: 999px;
-  padding: 2px 8px;
+  padding: 2px 9px;
   font-size: 11px;
   color: var(--gold-soft);
   white-space: nowrap;
@@ -122,18 +136,6 @@ html, body {
   color: var(--gold-soft);
 }
 
-.total-pill {
-  font-size: 10.5px;
-  font-weight: 800;
-  color: var(--gold-soft);
-  background: rgba(255, 138, 36, 0.1);
-  border: 1px solid var(--border-gold);
-  padding: 2px 8px;
-  border-radius: 999px;
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
 /* 공통 글래스 패널 */
 .glass-panel {
   position: relative;
@@ -145,8 +147,14 @@ html, body {
   flex-direction: column;
 }
 
+.ranking-panel {
+  gap: 6px;
+}
+
 .hero-panel {
+  flex: 1;
   gap: 7px;
+  justify-content: space-between;
   border-color: rgba(255, 168, 52, 0.3);
 }
 
@@ -397,15 +405,22 @@ html, body {
 }
 
 .cta-orange-gold.active-walking {
-  background: linear-gradient(135deg, #ff4d4d 0%, #ff8a24 100%);
-  color: #ffffff;
+  background: linear-gradient(135deg, #ff6a00 0%, #ffbe3b 100%);
+  color: #0b0908;
+  animation: walkingBtnBlink 0.85s ease-in-out infinite;
 }
 
-/* 하단 TOP 10 패널 */
-.ranking-panel {
-  flex: 1;
-  gap: 6px;
-  justify-content: space-between;
+@keyframes walkingBtnBlink {
+  0%, 100% {
+    opacity: 1;
+    box-shadow: 0 0 22px rgba(255, 168, 52, 0.92);
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    box-shadow: 0 0 6px rgba(255, 138, 36, 0.25);
+    transform: scale(0.988);
+  }
 }
 
 .ranking-top {
@@ -509,37 +524,22 @@ html, body {
   flex-shrink: 0;
 }
 
-/* 하단 유틸 */
+/* 하단 단일 공유 버튼 */
 .bottom-utils {
-  display: grid;
-  grid-template-columns: 1.2fr 1.2fr 0.9fr;
-  gap: 6px;
+  display: flex;
+  width: 100%;
 }
 
-.util-btn {
-  height: 36px;
-  border-radius: 9px;
-  font-size: 11.5px;
-  font-weight: 800;
+.util-btn.share-single {
+  width: 100%;
+  height: 38px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  font-weight: 900;
   cursor: pointer;
-}
-
-.util-btn.primary {
   border: 1px solid var(--border-gold);
-  background: rgba(255, 138, 36, 0.16);
+  background: rgba(255, 138, 36, 0.18);
   color: var(--gold-soft);
-}
-
-.util-btn.sync {
-  border: 1px solid rgba(255, 210, 125, 0.55);
-  background: rgba(255, 179, 71, 0.14);
-  color: #ffe299;
-}
-
-.util-btn.ghost {
-  border: 1px solid var(--border-hairline);
-  background: rgba(255, 255, 255, 0.04);
-  color: var(--text-sub);
 }
 
 .toast {

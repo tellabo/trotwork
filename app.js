@@ -1,7 +1,8 @@
 (() => {
-  const STATE_KEY = "trotwork_v12_user_cache";
+  const STATE_KEY = "trotwork_v13_user_cache";
   const FIXED_STAR_KEY = "trotwork_fixed_star_id";
 
+  const brandPulseDotEl = document.getElementById("brand-pulse-dot");
   const starPickerTriggerEl = document.getElementById("star-picker-trigger");
   const starPickerPopoverEl = document.getElementById("star-picker-popover");
   const starPickerListEl = document.getElementById("star-picker-list");
@@ -29,11 +30,8 @@
   const sensorBtnTextEl = document.getElementById("sensor-btn-text");
   const sensorStatusMsgEl = document.getElementById("sensor-status-msg");
 
-  const allFandomStepsEl = document.getElementById("all-fandom-steps");
   const rankingListEl = document.getElementById("ranking-list");
   const shareWalkBtn = document.getElementById("share-walk-btn");
-  const syncGithubBtn = document.getElementById("sync-github-btn");
-  const resetDemoBtn = document.getElementById("reset-demo-btn");
   const toastEl = document.getElementById("toast");
 
   function getDateKeys() {
@@ -267,7 +265,6 @@
     fandomWeekStepsEl.textContent = formatNumber(fandom.week);
     fandomMonthStepsEl.textContent = formatNumber(fandom.month);
     fandomTotalStepsEl.textContent = formatNumber(fandom.total);
-    allFandomStepsEl.textContent = `팬덤 총 ${formatNumber(fandom.total)}보`;
 
     if (pickerOpen) {
       renderPickerOptions();
@@ -335,13 +332,20 @@
     }
   }
 
+  function syncWalkingBlinkState() {
+    toggleSensorBtn.classList.toggle("active-walking", isWalking);
+    if (brandPulseDotEl) {
+      brandPulseDotEl.classList.toggle("walking-blink", isWalking);
+    }
+  }
+
   function startPedometerSession() {
     isWalking = true;
     prevMag = null;
     sensorDetected = false;
-    toggleSensorBtn.classList.add("active-walking");
-    sensorBtnTextEl.textContent = "측정 중 (정지)";
-    sensorStatusMsgEl.textContent = "측정 중";
+    syncWalkingBlinkState();
+    sensorBtnTextEl.textContent = "걷는 중 (정지)";
+    sensorStatusMsgEl.textContent = "걷는 중";
     showToast("만보기 측정 시작");
 
     window.addEventListener("devicemotion", handleDeviceMotion);
@@ -359,7 +363,7 @@
     isWalking = false;
     window.removeEventListener("devicemotion", handleDeviceMotion);
     stopSimulationTimer();
-    toggleSensorBtn.classList.remove("active-walking");
+    syncWalkingBlinkState();
     sensorBtnTextEl.textContent = "만보기 시작";
     sensorStatusMsgEl.textContent = "일시정지";
     showToast("만보기 측정 정지");
@@ -420,49 +424,32 @@
     const rank = fandom.total > 0 && idx >= 0 ? idx + 1 : 0;
     const myEntry = getSingerEntry(state.selectedStarId);
 
-    const text = [
-      `TROTWORK · ${star.name} (${rank}위 · 스타 총 ${formatNumber(star.totalSteps)}보)`,
-      `${star.name} 내 걸음 - 오늘 ${formatNumber(myEntry.today)} · 이번주 ${formatNumber(myEntry.week)} · 이번달 ${formatNumber(myEntry.month)} · 누적 ${formatNumber(myEntry.total)}`,
-      window.location.href
+    const shareTitle = "트로트워크";
+    const shareText = [
+      `트로트워크 · ${star.name} (${rank}위 · 스타 총 ${formatNumber(star.totalSteps)}보)`,
+      `${star.name} 내 걸음 - 오늘 ${formatNumber(myEntry.today)} · 이번주 ${formatNumber(myEntry.week)} · 이번달 ${formatNumber(myEntry.month)} · 누적 ${formatNumber(myEntry.total)}`
     ].join("\n");
+    const shareUrl = window.location.href;
+
+    if (typeof navigator.share === "function") {
+      try {
+        await navigator.share({
+          title: shareTitle,
+          text: shareText,
+          url: shareUrl
+        });
+        return;
+      } catch (err) {
+        if (err && err.name === "AbortError") return;
+      }
+    }
 
     try {
-      await navigator.clipboard.writeText(text);
-      showToast("기록이 복사되었습니다");
+      await navigator.clipboard.writeText(`${shareText}\n${shareUrl}`);
+      showToast("트로트워크 공유 내용이 복사되었습니다");
     } catch (_) {
-      showToast("복사 미지원 환경");
+      showToast("공유를 지원하지 않는 환경입니다");
     }
-  });
-
-  syncGithubBtn.addEventListener("click", async () => {
-    const ranked = getRankedSingers();
-    const byId = new Map(ranked.map((r) => [r.id, r.totalSteps]));
-    const lines = TROT_SINGERS.map((s) => {
-      const updatedTotal = Number(byId.get(s.id) || 0);
-      return `  { id: "${s.id}", name: "${s.name}", githubBaseSteps: ${updatedTotal} }`;
-    });
-    const nextSingersFile = `const TROT_SINGERS = [
-${lines.join(",
-")}
-];
-`;
-
-    try {
-      await navigator.clipboard.writeText(nextSingersFile);
-      showToast("깃허브용 singers.js 복사됨");
-    } catch (_) {
-      showToast("복사 미지원 환경");
-    }
-  });
-
-  resetDemoBtn.addEventListener("click", () => {
-    const keys = getDateKeys();
-    TROT_SINGERS.forEach((s) => {
-      state.byStar[s.id] = createEmptySingerEntry(keys);
-    });
-    saveState();
-    renderAll();
-    showToast("가수별 내 캐시 걸음 0 초기화");
   });
 
   renderAll();

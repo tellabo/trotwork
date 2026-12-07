@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>TROTWORK · Fandom Step Ranking</title>
+  <title>트로트워크 · 팬덤 걸음 랭킹</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" />
@@ -12,21 +12,66 @@
 <body>
   <div class="ambient-canvas">
     <main class="viewport-frame">
-      <!-- 상단 바: 브랜드 + 실시간 1위 요약 -->
+      <!-- 상단 바: 트로트워크 로고(왼쪽 점 깜빡임 연동) + 실시간 1위 요약 -->
       <header class="top-bar">
         <div class="brand-lockup">
-          <span class="pulse-dot"></span>
-          <span class="brand-wordmark">TROT<span>WORK</span></span>
-          <span class="no1-inline-chip" title="실시간 전체 1위">
-            👑 <strong id="leader-star-name">-</strong> <em id="leader-star-steps">0</em>
+          <span id="brand-pulse-dot" class="pulse-dot" aria-hidden="true"></span>
+          <span class="brand-logo-wrap" aria-label="트로트워크">
+            <svg class="trotwork-logo-svg" viewBox="0 0 168 32" width="136" height="26" role="img" aria-label="트로트워크 로고">
+              <defs>
+                <linearGradient id="ogLogoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#ff7a18" />
+                  <stop offset="52%" stop-color="#ffb347" />
+                  <stop offset="100%" stop-color="#ffe08a" />
+                </linearGradient>
+              </defs>
+              <text x="1" y="22.5" fill="url(#ogLogoGrad)" font-family="'Noto Sans KR', sans-serif" font-size="20.5" font-weight="900" letter-spacing="-0.6">트로트워크</text>
+              <rect x="2" y="26.5" width="114" height="2.4" rx="1.2" fill="url(#ogLogoGrad)" opacity="0.9" />
+            </svg>
           </span>
         </div>
-        <span id="all-fandom-steps" class="total-pill">팬덤 총 0보</span>
+        <span class="no1-inline-chip" title="실시간 전체 1위">
+          👑 <strong id="leader-star-name">-</strong> <em id="leader-star-steps">0</em>
+        </span>
       </header>
 
-      <!-- 내 응원 스타 선택 & 걸음 현황 + 만보기 컨트롤 -->
+      <!-- 1. TOP 10 랭킹 & 팬덤 4단 카운터 (위로 이동) -->
+      <section class="glass-panel ranking-panel" aria-label="TOP 10 실시간 순위">
+        <div class="ranking-top">
+          <div class="ranking-title-group">
+            <h2 class="section-heading">TOP 10</h2>
+            <span id="sensor-status-msg" class="status-inline">가수별 캐시 저장 · 깃허브 누적</span>
+          </div>
+          <span class="hint-inline">터치 시 가수 고정</span>
+        </div>
+
+        <!-- 팬덤 합산 4단 (오늘 / 이번주 / 이번달 / 누적) -->
+        <div class="metric-strip compact" aria-label="전체 팬덤 걸음 카운터">
+          <div class="metric-cell">
+            <span class="m-label">팬덤 오늘</span>
+            <strong id="fandom-today-steps" class="m-val">0</strong>
+          </div>
+          <div class="metric-cell">
+            <span class="m-label">팬덤 주간</span>
+            <strong id="fandom-week-steps" class="m-val">0</strong>
+          </div>
+          <div class="metric-cell">
+            <span class="m-label">팬덤 월간</span>
+            <strong id="fandom-month-steps" class="m-val">0</strong>
+          </div>
+          <div class="metric-cell accent">
+            <span class="m-label">팬덤 누적</span>
+            <strong id="fandom-total-steps" class="m-val">0</strong>
+          </div>
+        </div>
+
+        <!-- 1~10위 2열 5행 그리드 -->
+        <div id="ranking-list" class="top10-grid"></div>
+      </section>
+
+      <!-- 2. 내 응원 스타 선택 & 걸음 현황 + 만보기 컨트롤 + 트로트워크 공유하기 (아래로 이동) -->
       <section class="glass-panel hero-panel" aria-label="내 응원 스타 걸음 현황">
-        <!-- 심플 & 고대비 가수 선택 버튼 (커스텀 리스트 + 네이티브 셀렉트 이중 보장) -->
+        <!-- 심플 & 고대비 가수 선택 버튼 -->
         <div class="picker-bar">
           <span class="picker-label">응원 가수</span>
           <button type="button" id="star-picker-trigger" class="select-btn-box" aria-expanded="false" aria-controls="star-picker-popover">
@@ -81,46 +126,10 @@
             <span id="sensor-btn-text">만보기 시작</span>
           </button>
         </div>
-      </section>
 
-      <!-- TOP 10 랭킹 & 팬덤 4단 카운터 -->
-      <section class="glass-panel ranking-panel" aria-label="TOP 10 실시간 순위">
-        <div class="ranking-top">
-          <div class="ranking-title-group">
-            <h2 class="section-heading">TOP 10</h2>
-            <span id="sensor-status-msg" class="status-inline">가수별 캐시 저장 · 깃허브 누적</span>
-          </div>
-          <span class="hint-inline">터치 시 가수 고정</span>
-        </div>
-
-        <!-- 팬덤 합산 4단 (오늘 / 이번주 / 이번달 / 누적) -->
-        <div class="metric-strip compact" aria-label="전체 팬덤 걸음 카운터">
-          <div class="metric-cell">
-            <span class="m-label">팬덤 오늘</span>
-            <strong id="fandom-today-steps" class="m-val">0</strong>
-          </div>
-          <div class="metric-cell">
-            <span class="m-label">팬덤 주간</span>
-            <strong id="fandom-week-steps" class="m-val">0</strong>
-          </div>
-          <div class="metric-cell">
-            <span class="m-label">팬덤 월간</span>
-            <strong id="fandom-month-steps" class="m-val">0</strong>
-          </div>
-          <div class="metric-cell accent">
-            <span class="m-label">팬덤 누적</span>
-            <strong id="fandom-total-steps" class="m-val">0</strong>
-          </div>
-        </div>
-
-        <!-- 1~10위 2열 5행 그리드 -->
-        <div id="ranking-list" class="top10-grid"></div>
-
-        <!-- 하단 유틸: 기록 공유 / 깃허브 반영 / 초기화 -->
+        <!-- 하단 단일 공유 버튼 -->
         <div class="bottom-utils">
-          <button type="button" id="share-walk-btn" class="util-btn primary">기록 공유</button>
-          <button type="button" id="sync-github-btn" class="util-btn sync">깃허브 반영</button>
-          <button type="button" id="reset-demo-btn" class="util-btn ghost">초기화</button>
+          <button type="button" id="share-walk-btn" class="util-btn share-single">트로트워크 공유하기</button>
         </div>
       </section>
     </main>
