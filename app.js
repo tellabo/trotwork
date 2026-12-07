@@ -1,7 +1,8 @@
 (() => {
-  const STORAGE_KEY = "trotwork_v5_state";
+  const STATE_KEY = "trotwork_v6_state";
+  const FIXED_STAR_KEY = "trotwork_fixed_star_id";
 
-  const headerStarChipEl = document.getElementById("header-star-chip");
+  const starSelectEl = document.getElementById("star-select");
   const leaderStarNameEl = document.getElementById("leader-star-name");
   const leaderStarStepsEl = document.getElementById("leader-star-steps");
 
@@ -23,11 +24,6 @@
   const sensorBtnTextEl = document.getElementById("sensor-btn-text");
   const sensorStatusMsgEl = document.getElementById("sensor-status-msg");
   const stepAddBtns = document.querySelectorAll(".chip-add");
-
-  const openStarPickerBtn = document.getElementById("open-star-picker-btn");
-  const closeStarPickerBtn = document.getElementById("close-star-picker-btn");
-  const starPickerModalEl = document.getElementById("star-picker-modal");
-  const starGridEl = document.getElementById("star-grid");
 
   const allFandomStepsEl = document.getElementById("all-fandom-steps");
   const rankingListEl = document.getElementById("ranking-list");
@@ -51,11 +47,28 @@
     return { dayKey, weekKey, monthKey };
   }
 
+  function loadFixedStarId() {
+    try {
+      const saved = localStorage.getItem(FIXED_STAR_KEY);
+      if (saved && TROT_SINGERS.some((s) => s.id === saved)) {
+        return saved;
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  function saveFixedStarId(starId) {
+    try {
+      localStorage.setItem(FIXED_STAR_KEY, starId);
+    } catch (_) {}
+  }
+
   function loadState() {
     const keys = getDateKeys();
+    const fixedId = loadFixedStarId();
     try {
-      const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
-      if (raw && raw.selectedStarId) {
+      const raw = JSON.parse(localStorage.getItem(STATE_KEY) || "null");
+      if (raw) {
         const myToday = raw.dayKey === keys.dayKey ? Number(raw.myToday || 0) : 0;
         const myWeek = raw.weekKey === keys.weekKey ? Number(raw.myWeek || myToday) : myToday;
         const myMonth = raw.monthKey === keys.monthKey ? Number(raw.myMonth || myWeek) : myWeek;
@@ -66,8 +79,13 @@
         const othersMonth = raw.monthKey === keys.monthKey ? Number(raw.othersMonth || othersWeek) : othersWeek;
         const othersTotal = Math.max(Number(raw.othersTotal || 0), othersMonth);
 
+        const candidateId = fixedId || raw.selectedStarId;
+        const selectedStarId = TROT_SINGERS.some((s) => s.id === candidateId)
+          ? candidateId
+          : TROT_SINGERS[0].id;
+
         return {
-          selectedStarId: raw.selectedStarId,
+          selectedStarId,
           dayKey: keys.dayKey,
           weekKey: keys.weekKey,
           monthKey: keys.monthKey,
@@ -86,7 +104,7 @@
     } catch (_) {}
 
     return {
-      selectedStarId: TROT_SINGERS[0].id,
+      selectedStarId: fixedId || TROT_SINGERS[0].id,
       dayKey: keys.dayKey,
       weekKey: keys.weekKey,
       monthKey: keys.monthKey,
@@ -104,9 +122,12 @@
   }
 
   let state = loadState();
+  saveFixedStarId(state.selectedStarId);
+
   function saveState() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      localStorage.setItem(STATE_KEY, JSON.stringify(state));
+      saveFixedStarId(state.selectedStarId);
     } catch (_) {}
   }
 
@@ -188,6 +209,19 @@
     renderAll();
   }
 
+  function populateSelectOptions() {
+    starSelectEl.innerHTML = "";
+    TROT_SINGERS.forEach((s) => {
+      const opt = document.createElement("option");
+      opt.value = s.id;
+      opt.textContent = s.name;
+      if (s.id === state.selectedStarId) {
+        opt.selected = true;
+      }
+      starSelectEl.appendChild(opt);
+    });
+  }
+
   function renderAll() {
     const ranked = getRankedSingers();
     const leader = ranked[0];
@@ -202,7 +236,7 @@
     leaderStarNameEl.textContent = leader.name;
     leaderStarStepsEl.textContent = formatNumber(leader.totalSteps);
 
-    headerStarChipEl.textContent = currentStar.name;
+    starSelectEl.value = currentStar.id;
     currentStarRankTextEl.textContent = `${currentRank}위`;
     currentStarNameEl.textContent = currentStar.name;
     starTotalStepsEl.textContent = formatNumber(currentStar.totalSteps);
@@ -235,32 +269,16 @@
       cell.addEventListener("click", () => selectStar(star.id));
       rankingListEl.appendChild(cell);
     });
-
-    renderStarGrid();
-  }
-
-  function renderStarGrid() {
-    starGridEl.innerHTML = "";
-    TROT_SINGERS.forEach((s) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = `star-pick-item ${s.id === state.selectedStarId ? "selected" : ""}`;
-      btn.textContent = s.name;
-      btn.addEventListener("click", () => {
-        selectStar(s.id);
-        starPickerModalEl.classList.add("hidden");
-      });
-      starGridEl.appendChild(btn);
-    });
   }
 
   function selectStar(starId) {
+    if (!TROT_SINGERS.some((s) => s.id === starId)) return;
     state.selectedStarId = starId;
     saveState();
     renderAll();
     const star = TROT_SINGERS.find((s) => s.id === starId);
     if (star) {
-      showToast(`${star.name} 선택`);
+      showToast(`${star.name} 고정 저장됨`);
     }
   }
 
@@ -324,7 +342,6 @@
 
     window.addEventListener("devicemotion", handleDeviceMotion);
 
-    // PC 브라우저 및 센서 미지원 인앱 브라우저에서도 즉시 카운터가 올라가도록 자동 워킹 모드 결합
     stopSimulationTimer();
     simTimerId = setInterval(() => {
       if (!isWalking) return;
@@ -343,6 +360,10 @@
     }, 2000);
   }
 
+  starSelectEl.addEventListener("change", (e) => {
+    selectStar(e.target.value);
+  });
+
   toggleSensorBtn.addEventListener("click", togglePedometer);
 
   stepAddBtns.forEach((btn) => {
@@ -351,20 +372,6 @@
       addSteps(amount, Math.round(amount * 1.5));
       showToast(`+${formatNumber(amount)}보 적립`);
     });
-  });
-
-  openStarPickerBtn.addEventListener("click", () => {
-    starPickerModalEl.classList.remove("hidden");
-  });
-
-  closeStarPickerBtn.addEventListener("click", () => {
-    starPickerModalEl.classList.add("hidden");
-  });
-
-  starPickerModalEl.addEventListener("click", (e) => {
-    if (e.target === starPickerModalEl) {
-      starPickerModalEl.classList.add("hidden");
-    }
   });
 
   shareWalkBtn.addEventListener("click", async () => {
@@ -398,5 +405,6 @@
     showToast("내 걸음 초기화 완료");
   });
 
+  populateSelectOptions();
   renderAll();
 })();

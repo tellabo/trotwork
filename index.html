@@ -12,7 +12,7 @@
 <body>
   <div class="ambient-canvas">
     <main class="viewport-frame">
-      <!-- 상단 헤더 & 1위 통합 한 줄 바 -->
+      <!-- 상단 바: 브랜드 + 1위 요약 -->
       <header class="top-bar">
         <div class="brand-lockup">
           <span class="pulse-dot"></span>
@@ -21,14 +21,20 @@
             👑 <strong id="leader-star-name">임영웅</strong> <em id="leader-star-steps">148,200</em>
           </span>
         </div>
-        <button type="button" id="open-star-picker-btn" class="pill-switch-btn">
-          <span id="header-star-chip">임영웅</span>
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
-        </button>
+        <span id="all-fandom-steps" class="total-pill">팬덤 총 0보</span>
       </header>
 
-      <!-- 내 응원 스타 & 4단 기간 카운터 + 만보기 컨트롤 -->
+      <!-- 내 응원 스타 선택 & 걸음 현황 + 만보기 컨트롤 -->
       <section class="glass-panel hero-panel" aria-label="내 응원 스타 걸음 현황">
+        <!-- 직관적 가수 선택 드롭다운 바 (캐시 고정) -->
+        <div class="picker-bar">
+          <label for="star-select" class="picker-label">응원 가수 고정</label>
+          <div class="select-wrap">
+            <select id="star-select" class="star-select" aria-label="응원 남자 가수 선택"></select>
+            <span class="select-chevron">▾</span>
+          </div>
+        </div>
+
         <div class="my-star-header">
           <div class="my-pick-left">
             <span class="micro-label">MY PICK · <strong id="current-star-rank-text">1위</strong></span>
@@ -78,9 +84,9 @@
         <div class="ranking-top">
           <div class="ranking-title-group">
             <h2 class="section-heading">TOP 10</h2>
-            <span id="sensor-status-msg" class="status-inline">실시간 순위</span>
+            <span id="sensor-status-msg" class="status-inline">남자 가수 순위</span>
           </div>
-          <span id="all-fandom-steps" class="total-pill">팬덤 총 0보</span>
+          <span class="hint-inline">터치 시 가수 고정</span>
         </div>
 
         <!-- 팬덤 합산 4단 (오늘 / 이번주 / 이번달 / 누적) -->
@@ -103,7 +109,7 @@
           </div>
         </div>
 
-        <!-- 1~10위 2열 컴팩트 그리드 -->
+        <!-- 1~10위 2열 5행 그리드 -->
         <div id="ranking-list" class="top10-grid"></div>
 
         <!-- 하단 유틸 -->
@@ -113,17 +119,6 @@
         </div>
       </section>
     </main>
-  </div>
-
-  <!-- 가수 선택 모달 오버레이 -->
-  <div id="star-picker-modal" class="modal-backdrop hidden" aria-label="스타 선택 모달">
-    <div class="modal-sheet">
-      <div class="sheet-head">
-        <span class="sheet-title">응원 스타 선택</span>
-        <button type="button" id="close-star-picker-btn" class="text-close-btn">닫기</button>
-      </div>
-      <div id="star-grid" class="star-grid"></div>
-    </div>
   </div>
 
   <div id="toast" class="toast hidden" role="status"></div>
