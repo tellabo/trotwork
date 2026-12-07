@@ -1,11 +1,11 @@
 (() => {
-  const STATE_KEY = "trotwork_v44_user_cache";
+  const STATE_KEY = "trotwork_v45_user_cache";
   const FIXED_STAR_KEY = "trotwork_fixed_star_id";
   const CLIENT_ID_KEY = "trotwork_client_uid";
   const SHARE_URL = "https://tellabo.github.io/trotwork/";
   const DB_JSON_URL = "./db.json";
   const FIREBASE_DB_URL = "https://trotwork-22604-default-rtdb.asia-southeast1.firebasedatabase.app";
-  const APP_VERSION = "v44";
+  const APP_VERSION = "v45";
   const DEFAULT_BASE_JOINED_FANS = 0;
   const SHARED_POLL_INTERVAL_MS = 1500;
   const ACTIVE_WALK_POLL_INTERVAL_MS = 900;
@@ -1192,15 +1192,37 @@
   if (shareWalkBtn) {
     shareWalkBtn.addEventListener("click", async (e) => {
       e.preventDefault();
+      const selectedStar = singersList.find((s) => s.id === state.selectedStarId) || singersList[0];
+      const myEntry = getSingerEntry(state.selectedStarId);
+      const starName = selectedStar ? selectedStar.name : "내 가수";
+      const shareTitle = `트로트워크 - ${starName} 걸음보태기`;
+      const shareText = `${starName} 응원 중! 오늘 내가 보탠 걸음 ${formatNumber(myEntry.today)}보 (누적 ${formatNumber(myEntry.total)}보) · 함께 걸어요!`;
+
+      if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+        try {
+          await navigator.share({
+            title: shareTitle,
+            text: shareText,
+            url: SHARE_URL
+          });
+          return;
+        } catch (err) {
+          if (err && err.name === "AbortError") {
+            return;
+          }
+        }
+      }
+
+      const fallbackMessage = `${shareTitle}\n${shareText}\n${SHARE_URL}`;
       if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
         try {
-          await navigator.clipboard.writeText(SHARE_URL);
-          showToast(`${SHARE_URL} 복사됨`);
+          await navigator.clipboard.writeText(fallbackMessage);
+          showToast("공유 문구와 링크가 복사되었어요");
           return;
         } catch (_) {}
       }
-      if (copyShareUrlFallback(SHARE_URL)) {
-        showToast(`${SHARE_URL} 복사됨`);
+      if (copyShareUrlFallback(fallbackMessage)) {
+        showToast("공유 문구와 링크가 복사되었어요");
       } else {
         showToast(SHARE_URL);
       }
