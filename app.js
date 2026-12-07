@@ -1,8 +1,9 @@
 (() => {
-  const STATE_KEY = "trotwork_v6_state";
+  const STATE_KEY = "trotwork_v7_state";
   const FIXED_STAR_KEY = "trotwork_fixed_star_id";
 
   const starSelectEl = document.getElementById("star-select");
+  const selectDisplayTextEl = document.getElementById("select-display-text");
   const leaderStarNameEl = document.getElementById("leader-star-name");
   const leaderStarStepsEl = document.getElementById("leader-star-steps");
 
@@ -237,6 +238,7 @@
     leaderStarStepsEl.textContent = formatNumber(leader.totalSteps);
 
     starSelectEl.value = currentStar.id;
+    selectDisplayTextEl.textContent = currentStar.name;
     currentStarRankTextEl.textContent = `${currentRank}위`;
     currentStarNameEl.textContent = currentStar.name;
     starTotalStepsEl.textContent = formatNumber(currentStar.totalSteps);

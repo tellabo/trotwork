@@ -1,13 +1,13 @@
 *, *::before, *::after {
   box-sizing: border-box;
-  -webkit-tap-highlight-color: transparent;
+  -webkit-tap-highlight-color: rgba(255, 138, 36, 0.25);
 }
 
 :root {
   --bg-obsidian: #070709;
-  --surface-glass: rgba(18, 17, 22, 0.86);
-  --border-hairline: rgba(255, 255, 255, 0.08);
-  --border-gold: rgba(255, 168, 52, 0.36);
+  --surface-glass: rgba(18, 17, 22, 0.9);
+  --border-hairline: rgba(255, 255, 255, 0.09);
+  --border-gold: rgba(255, 168, 52, 0.42);
 
   /* GTA6 Vice Sunset Orange-Gold */
   --og-gradient: linear-gradient(135deg, #ff7a18 0%, #ffb347 52%, #ffd97d 100%);
@@ -23,43 +23,37 @@ html, body {
   margin: 0;
   padding: 0;
   width: 100%;
-  height: 100dvh;
-  max-height: 100dvh;
-  overflow: hidden;
-  overscroll-behavior: none;
+  min-height: 100vh;
+  min-height: 100dvh;
   background: var(--bg-obsidian);
   color: var(--text-pure);
   font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
   -webkit-font-smoothing: antialiased;
   touch-action: manipulation;
+  overflow-x: hidden;
 }
 
-button, select {
-  touch-action: manipulation;
-  user-select: none;
-  -webkit-user-select: none;
-}
-
+/* 모바일(카카오톡 인앱 포함)에서는 자연스러운 스크롤 및 안전한 터치 허용, 좁은 높이에서도 잘림 방지 */
 .ambient-canvas {
   width: 100%;
-  height: 100dvh;
+  min-height: 100vh;
+  min-height: 100dvh;
   background:
     radial-gradient(ellipse 85% 45% at 50% -10%, rgba(255, 122, 24, 0.25) 0%, rgba(7, 7, 9, 0) 65%),
     var(--bg-obsidian);
   display: flex;
   justify-content: center;
-  overflow: hidden;
 }
 
 .viewport-frame {
   width: 100%;
   max-width: 460px;
-  height: 100dvh;
-  padding: calc(8px + env(safe-area-inset-top)) 12px calc(8px + env(safe-area-inset-bottom));
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: calc(8px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
   gap: 7px;
-  overflow: hidden;
 }
 
 /* 상단 바 */
@@ -68,8 +62,7 @@ button, select {
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  flex-shrink: 0;
-  height: 30px;
+  min-height: 30px;
 }
 
 .brand-lockup {
@@ -148,19 +141,16 @@ button, select {
   border: 1px solid var(--border-hairline);
   border-radius: 16px;
   padding: 9px 12px;
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
   display: flex;
   flex-direction: column;
 }
 
 .hero-panel {
-  flex-shrink: 0;
   gap: 7px;
-  border-color: rgba(255, 168, 52, 0.24);
+  border-color: rgba(255, 168, 52, 0.28);
 }
 
-/* 가수 선택 드롭다운 바 */
+/* 모바일 셀렉트 버튼 박스: 시각 버튼 + 투명 네이티브 <select> 결합으로 iOS/Android/카톡 100% 개폐 보장 */
 .picker-bar {
   display: flex;
   align-items: center;
@@ -169,47 +159,55 @@ button, select {
 }
 
 .picker-label {
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 800;
   color: var(--gold-soft);
   white-space: nowrap;
 }
 
-.select-wrap {
+.select-btn-box {
   position: relative;
-  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 175px;
   max-width: 240px;
-}
-
-.star-select {
-  width: 100%;
-  height: 32px;
-  appearance: none;
-  -webkit-appearance: none;
-  padding: 0 28px 0 11px;
-  border-radius: 9px;
+  flex: 1;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
   border: 1px solid var(--border-gold);
-  background: rgba(255, 138, 36, 0.13);
-  color: #ffffff;
-  font-size: 12.5px;
-  font-weight: 800;
-  cursor: pointer;
-  outline: none;
+  background: linear-gradient(135deg, rgba(255, 122, 24, 0.2) 0%, rgba(255, 179, 71, 0.1) 100%);
+  box-shadow: 0 2px 10px rgba(255, 138, 36, 0.14);
 }
 
-.star-select option {
-  background: #121116;
+.select-display-text {
+  font-size: 13px;
+  font-weight: 900;
   color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.select-chevron {
-  position: absolute;
-  right: 10px;
-  top: 50%;
-  transform: translateY(-50%);
+.select-arrow {
+  font-size: 10.5px;
+  font-weight: 900;
   color: var(--gold-soft);
-  font-size: 11px;
-  pointer-events: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.native-select-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  font-size: 16px; /* iOS 자동 줌 방지 */
+  cursor: pointer;
+  z-index: 3;
 }
 
 .micro-label {
@@ -321,7 +319,7 @@ button, select {
 
 .cta-orange-gold {
   width: 100%;
-  height: 38px;
+  height: 40px;
   border: none;
   border-radius: 11px;
   background: var(--og-gradient);
@@ -330,12 +328,15 @@ button, select {
   font-weight: 900;
   cursor: pointer;
   box-shadow: 0 4px 16px var(--og-glow);
+  position: relative;
+  z-index: 2;
 }
 
 .cta-orange-gold:active,
 .chip-add:active,
-.util-btn:active {
-  transform: scale(0.97);
+.util-btn:active,
+.rank-cell:active {
+  transform: scale(0.98);
 }
 
 .cta-orange-gold.active-walking {
@@ -349,22 +350,23 @@ button, select {
 }
 
 .chip-add {
-  height: 38px;
+  height: 40px;
   padding: 0 9px;
   border-radius: 10px;
   border: 1px solid var(--border-gold);
-  background: rgba(255, 138, 36, 0.12);
+  background: rgba(255, 138, 36, 0.14);
   color: var(--gold-soft);
   font-family: 'Montserrat', sans-serif;
   font-size: 11px;
   font-weight: 800;
   cursor: pointer;
+  position: relative;
+  z-index: 2;
 }
 
 /* 하단 TOP 10 패널 */
 .ranking-panel {
   flex: 1;
-  min-height: 0;
   gap: 6px;
   justify-content: space-between;
 }
@@ -373,7 +375,6 @@ button, select {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  flex-shrink: 0;
 }
 
 .ranking-title-group {
@@ -399,11 +400,9 @@ button, select {
 
 /* 1~10위 2열 5행 그리드 */
 .top10-grid {
-  flex: 1;
-  min-height: 0;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: repeat(5, minmax(0, 1fr));
+  grid-auto-rows: 36px;
   gap: 5px;
 }
 
@@ -413,22 +412,24 @@ button, select {
   justify-content: space-between;
   gap: 5px;
   padding: 0 8px;
+  height: 36px;
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.05);
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.06);
   cursor: pointer;
   min-width: 0;
-  min-height: 0;
+  position: relative;
+  z-index: 2;
 }
 
 .rank-cell.top1 {
-  background: linear-gradient(90deg, rgba(255, 122, 24, 0.2) 0%, rgba(255, 255, 255, 0.04) 100%);
+  background: linear-gradient(90deg, rgba(255, 122, 24, 0.22) 0%, rgba(255, 255, 255, 0.04) 100%);
   border-color: var(--border-gold);
 }
 
 .rank-cell.my-star {
-  border-color: rgba(255, 195, 113, 0.65);
-  background: rgba(255, 138, 36, 0.16);
+  border-color: rgba(255, 195, 113, 0.72);
+  background: rgba(255, 138, 36, 0.18);
 }
 
 .rank-left {
@@ -478,26 +479,27 @@ button, select {
   display: grid;
   grid-template-columns: 1.6fr 1fr;
   gap: 6px;
-  flex-shrink: 0;
 }
 
 .util-btn {
-  height: 33px;
+  height: 36px;
   border-radius: 9px;
   font-size: 12px;
   font-weight: 800;
   cursor: pointer;
+  position: relative;
+  z-index: 2;
 }
 
 .util-btn.primary {
   border: 1px solid var(--border-gold);
-  background: rgba(255, 138, 36, 0.15);
+  background: rgba(255, 138, 36, 0.16);
   color: var(--gold-soft);
 }
 
 .util-btn.ghost {
   border: 1px solid var(--border-hairline);
-  background: rgba(255, 255, 255, 0.03);
+  background: rgba(255, 255, 255, 0.04);
   color: var(--text-sub);
 }
 

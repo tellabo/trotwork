@@ -12,7 +12,7 @@
 <body>
   <div class="ambient-canvas">
     <main class="viewport-frame">
-      <!-- 상단 바: 브랜드 + 1위 요약 -->
+      <!-- 상단 바: 브랜드 + 실시간 1위 요약 -->
       <header class="top-bar">
         <div class="brand-lockup">
           <span class="pulse-dot"></span>
@@ -26,12 +26,13 @@
 
       <!-- 내 응원 스타 선택 & 걸음 현황 + 만보기 컨트롤 -->
       <section class="glass-panel hero-panel" aria-label="내 응원 스타 걸음 현황">
-        <!-- 직관적 가수 선택 드롭다운 바 (캐시 고정) -->
+        <!-- 모바일 네이티브 셀렉트 버튼 바 (캐시 고정) -->
         <div class="picker-bar">
-          <label for="star-select" class="picker-label">응원 가수 고정</label>
-          <div class="select-wrap">
-            <select id="star-select" class="star-select" aria-label="응원 남자 가수 선택"></select>
-            <span class="select-chevron">▾</span>
+          <span class="picker-label">응원 가수</span>
+          <div class="select-btn-box">
+            <span id="select-display-text" class="select-display-text">임영웅</span>
+            <span class="select-arrow">선택 ▼</span>
+            <select id="star-select" class="native-select-overlay" aria-label="응원 남자 가수 선택"></select>
           </div>
         </div>
 
