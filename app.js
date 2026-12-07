@@ -1,18 +1,20 @@
 (() => {
-  const STATE_KEY = "trotwork_v23_user_cache";
+  const STATE_KEY = "trotwork_v25_user_cache";
   const FIXED_STAR_KEY = "trotwork_fixed_star_id";
   const SHARE_URL = "https://tellabo.github.io/trotwork/";
   const DB_JSON_URL = "./db.json";
+  const APP_VERSION = "v25";
 
-  // 자동 오작동은 막으면서 실제 걸음·흔들기는 확실히 잡는 균형 감도 설정
-  const STEP_MIN_INTERVAL_MS = 340;
-  const CALIBRATION_MS = 650;
-  const CALIBRATION_MIN_SAMPLES = 4;
-  const LINEAR_STEP_THRESHOLD = 4.6;
-  const GRAVITY_STEP_THRESHOLD = 5.4;
-  const STEP_RETURN_RATIO = 0.48;
+  // 정지 상태(isWalking === false)에서는 절대 카운트되지 않으며,
+  // 걸음 중에는 실제 보행·흔들기 신호가 잘 올라가도록 민감도를 높인 v25 설정
+  const STEP_MIN_INTERVAL_MS = 230;
+  const CALIBRATION_MS = 320;
+  const CALIBRATION_MIN_SAMPLES = 2;
+  const LINEAR_STEP_THRESHOLD = 1.65;
+  const GRAVITY_STEP_THRESHOLD = 2.15;
+  const STEP_RETURN_RATIO = 0.36;
   const REQUIRED_CONSECUTIVE_STEPS = 1;
-  const STEP_WINDOW_MS = 2200;
+  const STEP_WINDOW_MS = 2400;
 
   const singersList =
     typeof TROT_SINGERS !== "undefined" && Array.isArray(TROT_SINGERS) && TROT_SINGERS.length > 0
@@ -41,6 +43,7 @@
         ];
 
   const brandPulseDotEl = document.getElementById("brand-pulse-dot");
+  const appVersionBadgeEl = document.getElementById("app-version-badge");
   const starSelectEl = document.getElementById("star-select");
   const starPickerTriggerEl = document.getElementById("star-picker-trigger");
   const starPickerPopoverEl = document.getElementById("star-picker-popover");
@@ -75,7 +78,8 @@
   const memoryStore = {
     fixedStarId: singersList[0].id,
     state: null,
-    sharedDbMap: {}
+    sharedDbMap: {},
+    sharedDbVersion: null
   };
 
   function safeStorageGet(key) {
@@ -158,6 +162,9 @@
       const res = await fetch(`${DB_JSON_URL}?t=${Date.now()}`, { cache: "no-store" });
       if (!res.ok) return;
       const data = await res.json();
+      if (data && typeof data.version === "string" && data.version.trim()) {
+        memoryStore.sharedDbVersion = data.version.trim();
+      }
       if (data && Array.isArray(data.singers)) {
         const nextMap = {};
         data.singers.forEach((item) => {
@@ -255,7 +262,8 @@
   }
 
   function addStepsToSelectedStar(count) {
-    if (!isWalking || count <= 0) return;
+    // 수동으로 만보기를 시작한 활성 상태에서만 걸음을 적립 (자동 적립 원천 차단)
+    if (isWalking !== true || count <= 0) return;
     syncAllSingerPeriods();
 
     const entry = getSingerEntry(state.selectedStarId);
@@ -379,6 +387,10 @@
     const currentRank = hasAnySteps && currentIdx >= 0 ? currentIdx + 1 : 0;
     const selectedMyEntry = getSingerEntry(state.selectedStarId);
 
+    if (appVersionBadgeEl) {
+      const dbVer = memoryStore.sharedDbVersion;
+      appVersionBadgeEl.textContent = dbVer ? `${APP_VERSION}·${dbVer}` : APP_VERSION;
+    }
     if (leaderStarNameEl) leaderStarNameEl.textContent = hasAnySteps ? leader.name : "-";
     if (leaderStarStepsEl) leaderStarStepsEl.textContent = formatNumber(hasAnySteps ? leader.totalSteps : 0);
 
@@ -461,7 +473,7 @@
   }
 
   function handleDeviceMotion(event) {
-    if (!isWalking) return;
+    if (isWalking !== true) return;
 
     const now = Date.now();
     const signal = extractMotionSignal(event);
@@ -482,8 +494,8 @@
     }
 
     const diff = Math.abs(signal.rawMag - baselineMag);
-    if (diff < signal.threshold * 0.5) {
-      baselineMag = baselineMag * 0.92 + signal.rawMag * 0.08;
+    if (diff < signal.threshold * 0.45) {
+      baselineMag = baselineMag * 0.9 + signal.rawMag * 0.1;
     }
 
     if (!awaitingPeakReturn) {
