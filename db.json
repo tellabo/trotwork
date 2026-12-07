@@ -1,8 +1,8 @@
 {
-  "version": "v41",
+  "version": "v42",
   "syncMode": "high_concurrency_delta_stream_and_smart_poll",
   "firebaseDbUrl": "https://trotwork-22604-default-rtdb.asia-southeast1.firebasedatabase.app",
-  "updatedAt": "2026-12-07T22:03:00+09:00",
+  "updatedAt": "2026-12-07T22:12:00+09:00",
   "baseJoinedFans": 0,
   "singers": [
     {

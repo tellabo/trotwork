@@ -1,11 +1,11 @@
 (() => {
-  const STATE_KEY = "trotwork_v41_user_cache";
+  const STATE_KEY = "trotwork_v42_user_cache";
   const FIXED_STAR_KEY = "trotwork_fixed_star_id";
   const CLIENT_ID_KEY = "trotwork_client_uid";
   const SHARE_URL = "https://tellabo.github.io/trotwork/";
   const DB_JSON_URL = "./db.json";
   const FIREBASE_DB_URL = "https://trotwork-22604-default-rtdb.asia-southeast1.firebasedatabase.app";
-  const APP_VERSION = "v41";
+  const APP_VERSION = "v42";
   const DEFAULT_BASE_JOINED_FANS = 0;
   const SHARED_POLL_INTERVAL_MS = 1500;
   const ACTIVE_WALK_POLL_INTERVAL_MS = 900;
@@ -21,13 +21,13 @@
   const DEVICE_PROFILES = {
     ios: {
       platform: "ios",
-      linearThreshold: 1.85,
-      gravityThreshold: 2.25,
-      minIntervalMs: 280,
+      linearThreshold: 2.05,
+      gravityThreshold: 2.50,
+      minIntervalMs: 310,
       requiredConsecutiveSteps: 1,
-      stepMultiplier: 1.15,
-      calibrationMs: 300,
-      baselineAlpha: 0.92
+      stepMultiplier: 0.85,
+      calibrationMs: 340,
+      baselineAlpha: 0.93
     },
     android: {
       platform: "android",
