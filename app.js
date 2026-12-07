@@ -1,13 +1,15 @@
 (() => {
-  const STATE_KEY = "trotwork_v27_user_cache";
+  const STATE_KEY = "trotwork_v28_user_cache";
   const FIXED_STAR_KEY = "trotwork_fixed_star_id";
+  const CLIENT_ID_KEY = "trotwork_client_uid";
   const SHARE_URL = "https://tellabo.github.io/trotwork/";
   const DB_JSON_URL = "./db.json";
-  const APP_VERSION = "v27";
+  const APP_VERSION = "v28";
+  const DEFAULT_BASE_JOINED_FANS = 1428;
   const SHARED_POLL_INTERVAL_MS = 25000;
 
   // 정지 상태(isWalking === false)에서는 절대 카운트되지 않으며,
-  // 미세 진동이나 손목 터치 오작동을 걸러내고 실제 걸을 때만 카운트되도록 감도를 낮춘 v27 설정
+  // 미세 진동이나 손목 터치 오작동을 걸러내고 실제 걸을 때만 카운트되도록 감도를 낮춘 설정
   const STEP_MIN_INTERVAL_MS = 320;
   const CALIBRATION_MS = 550;
   const CALIBRATION_MIN_SAMPLES = 4;
@@ -74,13 +76,16 @@
   const rankingColLeftEl = document.getElementById("ranking-col-left");
   const rankingColRightEl = document.getElementById("ranking-col-right");
   const shareWalkBtn = document.getElementById("share-walk-btn");
+  const joinedFansCountEl = document.getElementById("joined-fans-count");
   const toastEl = document.getElementById("toast");
 
   const memoryStore = {
     fixedStarId: singersList[0].id,
     state: null,
     sharedDbMap: {},
-    sharedDbVersion: null
+    sharedDbVersion: null,
+    baseJoinedFans: DEFAULT_BASE_JOINED_FANS,
+    isNewLocalVisitor: false
   };
 
   function safeStorageGet(key) {
@@ -95,6 +100,20 @@
     try {
       window.localStorage.setItem(key, value);
     } catch (_) {}
+  }
+
+  function registerCumulativeVisitor() {
+    const existingId = safeStorageGet(CLIENT_ID_KEY);
+    if (!existingId) {
+      const generatedId = `fan_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+      safeStorageSet(CLIENT_ID_KEY, generatedId);
+      memoryStore.isNewLocalVisitor = true;
+    }
+  }
+
+  function getCumulativeJoinedFansCount() {
+    const baseCount = Number(memoryStore.baseJoinedFans || DEFAULT_BASE_JOINED_FANS);
+    return baseCount + (memoryStore.isNewLocalVisitor ? 1 : 0);
   }
 
   function getDateKeys() {
@@ -166,6 +185,9 @@
       if (data && typeof data.version === "string" && data.version.trim()) {
         memoryStore.sharedDbVersion = data.version.trim();
       }
+      if (data && typeof data.baseJoinedFans === "number" && Number.isFinite(data.baseJoinedFans)) {
+        memoryStore.baseJoinedFans = Math.max(0, Math.floor(data.baseJoinedFans));
+      }
       if (data && Array.isArray(data.singers)) {
         const nextMap = {};
         data.singers.forEach((item) => {
@@ -226,6 +248,7 @@
     };
   }
 
+  registerCumulativeVisitor();
   let state = loadState();
   memoryStore.state = state;
   saveFixedStarId(state.selectedStarId);
@@ -390,6 +413,9 @@
 
     if (appVersionBadgeEl) {
       appVersionBadgeEl.textContent = APP_VERSION;
+    }
+    if (joinedFansCountEl) {
+      joinedFansCountEl.textContent = formatNumber(getCumulativeJoinedFansCount());
     }
     if (leaderStarNameEl) leaderStarNameEl.textContent = hasAnySteps ? leader.name : "-";
     if (leaderStarStepsEl) leaderStarStepsEl.textContent = formatNumber(hasAnySteps ? leader.totalSteps : 0);
