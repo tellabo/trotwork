@@ -35,7 +35,7 @@
         </span>
       </header>
 
-      <!-- 1. TOP 10 랭킹 & 팬덤 4단 카운터 (위로 이동) -->
+      <!-- 1. TOP 10 랭킹 & 팬덤 4단 카운터 -->
       <section class="glass-panel ranking-panel" aria-label="TOP 10 실시간 순위">
         <div class="ranking-top">
           <div class="ranking-title-group">
@@ -69,7 +69,7 @@
         <div id="ranking-list" class="top10-grid"></div>
       </section>
 
-      <!-- 2. 내 응원 스타 선택 & 걸음 현황 + 만보기 컨트롤 + 트로트워크 공유하기 (아래로 이동) -->
+      <!-- 2. 내 응원 스타 선택 & 걸음 현황 + 만보기 컨트롤 + 트로트워크 공유하기 -->
       <section class="glass-panel hero-panel" aria-label="내 응원 스타 걸음 현황">
         <!-- 심플 & 고대비 가수 선택 버튼 -->
         <div class="picker-bar">
@@ -80,12 +80,8 @@
           </button>
         </div>
 
-        <!-- 모바일/PC 어디서든 확실히 열리는 가수 목록 팝오버 -->
+        <!-- 헤더 바 없이 바로 가수 목록 버튼만 노출되는 팝오버 -->
         <div id="star-picker-popover" class="picker-popover hidden" role="listbox" aria-label="남자 트로트 가수 목록">
-          <div class="picker-popover-head">
-            <span>응원 가수 선택 (20명)</span>
-            <button type="button" id="close-picker-btn" class="picker-close-btn">닫기</button>
-          </div>
           <div id="star-picker-list" class="picker-option-grid"></div>
         </div>
 

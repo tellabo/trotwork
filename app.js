@@ -1,12 +1,11 @@
 (() => {
-  const STATE_KEY = "trotwork_v13_user_cache";
+  const STATE_KEY = "trotwork_v14_user_cache";
   const FIXED_STAR_KEY = "trotwork_fixed_star_id";
 
   const brandPulseDotEl = document.getElementById("brand-pulse-dot");
   const starPickerTriggerEl = document.getElementById("star-picker-trigger");
   const starPickerPopoverEl = document.getElementById("star-picker-popover");
   const starPickerListEl = document.getElementById("star-picker-list");
-  const closePickerBtnEl = document.getElementById("close-picker-btn");
   const selectDisplayTextEl = document.getElementById("select-display-text");
 
   const leaderStarNameEl = document.getElementById("leader-star-name");
@@ -397,11 +396,6 @@
   starPickerTriggerEl.addEventListener("click", (e) => {
     e.stopPropagation();
     setPickerOpen(!pickerOpen);
-  });
-
-  closePickerBtnEl.addEventListener("click", (e) => {
-    e.stopPropagation();
-    setPickerOpen(false);
   });
 
   document.addEventListener("click", (e) => {
