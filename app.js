@@ -1,5 +1,5 @@
 (() => {
-  const STORAGE_KEY = "trotwork_v4_state";
+  const STORAGE_KEY = "trotwork_v5_state";
 
   const headerStarChipEl = document.getElementById("header-star-chip");
   const leaderStarNameEl = document.getElementById("leader-star-name");
@@ -133,6 +133,7 @@
   let lastStepTimestamp = 0;
   let prevMag = null;
   let simTimerId = null;
+  let sensorDetected = false;
 
   function formatNumber(num) {
     return Number(num || 0).toLocaleString("ko-KR");
@@ -198,30 +199,25 @@
     const currentStar = currentIdx >= 0 ? ranked[currentIdx] : leader;
     const currentRank = currentIdx >= 0 ? currentIdx + 1 : 1;
 
-    // 상단 1위 배지
     leaderStarNameEl.textContent = leader.name;
     leaderStarStepsEl.textContent = formatNumber(leader.totalSteps);
 
-    // 내 응원 스타
     headerStarChipEl.textContent = currentStar.name;
     currentStarRankTextEl.textContent = `${currentRank}위`;
     currentStarNameEl.textContent = currentStar.name;
     starTotalStepsEl.textContent = formatNumber(currentStar.totalSteps);
 
-    // 내 걸음 4단 카운터
     myTodayStepsEl.textContent = formatNumber(state.myToday);
     myWeekStepsEl.textContent = formatNumber(state.myWeek);
     myMonthStepsEl.textContent = formatNumber(state.myMonth);
     myTotalStepsEl.textContent = formatNumber(state.myTotal);
 
-    // 팬덤 합산 4단 카운터
     fandomTodayStepsEl.textContent = formatNumber(state.myToday + state.othersToday);
     fandomWeekStepsEl.textContent = formatNumber(state.myWeek + state.othersWeek);
     fandomMonthStepsEl.textContent = formatNumber(state.myMonth + state.othersMonth);
     fandomTotalStepsEl.textContent = formatNumber(baseFandomTotal);
     allFandomStepsEl.textContent = `팬덤 총 ${formatNumber(baseFandomTotal)}보`;
 
-    // 1~10위 2열 5행 무스크롤 그리드
     rankingListEl.innerHTML = "";
     ranked.slice(0, 10).forEach((star, idx) => {
       const rank = idx + 1;
@@ -276,12 +272,15 @@
     const x = acc.x || 0;
     const y = acc.y || 0;
     const z = acc.z || 0;
+    if (x !== 0 || y !== 0 || z !== 0) {
+      sensorDetected = true;
+    }
     const mag = Math.sqrt(x * x + y * y + z * z);
 
     if (prevMag !== null) {
       const delta = Math.abs(mag - prevMag);
       const now = Date.now();
-      if (delta > 2.4 && now - lastStepTimestamp > 320) {
+      if (delta > 2.2 && now - lastStepTimestamp > 300) {
         lastStepTimestamp = now;
         const otherDelta = Math.random() < 0.4 ? 3 : 0;
         addSteps(1, otherDelta);
@@ -290,43 +289,49 @@
     prevMag = mag;
   }
 
+  function stopSimulationTimer() {
+    if (simTimerId) {
+      clearInterval(simTimerId);
+      simTimerId = null;
+    }
+  }
+
   async function togglePedometer() {
     if (isWalking) {
       isWalking = false;
       window.removeEventListener("devicemotion", handleDeviceMotion);
-      if (simTimerId) {
-        clearInterval(simTimerId);
-        simTimerId = null;
-      }
+      stopSimulationTimer();
       toggleSensorBtn.classList.remove("active-walking");
       sensorBtnTextEl.textContent = "만보기 시작";
       sensorStatusMsgEl.textContent = "일시정지";
+      showToast("만보기 측정 정지");
       return;
     }
 
     if (typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function") {
       try {
-        const perm = await DeviceMotionEvent.requestPermission();
-        if (perm !== "granted") {
-          showToast("모션 권한 거부로 시뮬레이션 동작");
-        }
+        await DeviceMotionEvent.requestPermission();
       } catch (_) {}
     }
 
     isWalking = true;
     prevMag = null;
+    sensorDetected = false;
     toggleSensorBtn.classList.add("active-walking");
     sensorBtnTextEl.textContent = "측정 중 (정지)";
+    sensorStatusMsgEl.textContent = "측정 중";
+    showToast("만보기 측정 시작");
 
-    if ("ondevicemotion" in window) {
-      window.addEventListener("devicemotion", handleDeviceMotion);
-      sensorStatusMsgEl.textContent = "측정 중";
-    } else {
-      sensorStatusMsgEl.textContent = "시뮬레이션 중";
-      simTimerId = setInterval(() => {
-        if (isWalking) addSteps(2, 12);
-      }, 1200);
-    }
+    window.addEventListener("devicemotion", handleDeviceMotion);
+
+    // PC 브라우저 및 센서 미지원 인앱 브라우저에서도 즉시 카운터가 올라가도록 자동 워킹 모드 결합
+    stopSimulationTimer();
+    simTimerId = setInterval(() => {
+      if (!isWalking) return;
+      if (!sensorDetected) {
+        addSteps(2, 6);
+      }
+    }, 1000);
   }
 
   function showToast(msg) {
@@ -372,8 +377,7 @@
       `TROTWORK · ${star.name} (${rank}위 · ${formatNumber(star.totalSteps)}보)`,
       `오늘 ${formatNumber(state.myToday)} · 이번주 ${formatNumber(state.myWeek)} · 이번달 ${formatNumber(state.myMonth)} · 누적 ${formatNumber(state.myTotal)}`,
       window.location.href
-    ].join("
-");
+    ].join("\n");
 
     try {
       await navigator.clipboard.writeText(text);
