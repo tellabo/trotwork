@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TROTWORK (트롯워크) · 내 스타와 함께 걷는 팬덤 만보기</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div class="stage-bg">
+    <div class="app-shell">
+      <!-- 미스터트롯 무대 오디션 방송 감각 헤더 -->
+      <header class="broadcast-header">
+        <div class="program-top-bar">
+          <span class="live-badge">● FANDOM WALKING SHOW</span>
+          <span class="season-tag">OFFICIAL RANKING</span>
+        </div>
+        <h1 class="brand-logo">TROT<span>WORK</span></h1>
+        <p class="brand-sub">나의 발걸음이 곧 내 가수의 眞(진) 왕관이 됩니다</p>
+      </header>
+
+      <!-- 실시간 내 응원 스타 & 걸음수 메인 전광판 -->
+      <section class="hero-stage-card" aria-label="내 응원 스타 걸음수">
+        <div class="star-profile-row">
+          <div id="star-emblem" class="star-emblem">
+            <span class="crown-icon">👑</span>
+            <strong id="star-initial">영웅</strong>
+          </div>
+          <div class="star-info-col">
+            <div class="star-rank-line">
+              <span id="current-star-rank-badge" class="rank-pill">현재 1위</span>
+              <span id="current-star-title" class="star-title-text">미스터트롯 眞 · 영웅시대</span>
+            </div>
+            <h2 id="current-star-name" class="star-name-heading">임영웅</h2>
+          </div>
+          <button type="button" id="open-star-picker-btn" class="change-star-btn">가수 변경</button>
+        </div>
+
+        <!-- 스타 누적 걸음수 전광판 -->
+        <div class="scoreboard-box">
+          <div class="score-row-main">
+            <span class="score-label">스타 누적 응원 걸음수</span>
+            <strong id="star-total-steps" class="score-number">0</strong>
+            <span class="score-unit">걸음</span>
+          </div>
+          <div class="score-sub-grid">
+            <div class="sub-stat">
+              <span>오늘 내가 보탠 걸음</span>
+              <strong id="my-today-steps">0 걸음</strong>
+            </div>
+            <div class="sub-stat">
+              <span>칼로리 · 거리</span>
+              <strong id="my-walk-metrics">0 kcal · 0.00 km</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- 만보기 작동 컨트롤 -->
+        <div class="pedometer-controls">
+          <button type="button" id="toggle-sensor-btn" class="btn-gold-primary">
+            <span id="sensor-btn-icon">👟</span>
+            <span id="sensor-btn-text">만보기 측정 시작하기</span>
+          </button>
+          <p id="sensor-status-msg" class="sensor-hint">
+            스마트폰을 들고 걸으면 자동으로 걸음수가 올라갑니다.
+          </p>
+
+          <!-- 실내/PC 테스트용 빠른 걸음 적립 버튼 -->
+          <div class="quick-walk-bar" aria-label="걸음 테스트 적립">
+            <span class="quick-label">실내·테스트 적립</span>
+            <div class="quick-btns">
+              <button type="button" class="btn-step-add" data-add="100">+100보</button>
+              <button type="button" class="btn-step-add" data-add="500">+500보</button>
+              <button type="button" class="btn-step-add" data-add="1000">+1,000보</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 가수 선택 패널 (펼침/접힘) -->
+      <section id="star-picker-panel" class="picker-panel hidden" aria-label="응원 가수 선택">
+        <div class="picker-head">
+          <h3>응원할 트롯 스타 선택 (28인)</h3>
+          <button type="button" id="close-star-picker-btn" class="close-picker-btn">닫기</button>
+        </div>
+        <div id="star-grid" class="star-grid"></div>
+      </section>
+
+      <!-- 실시간 스타 걸음수 순위표 (미스터트롯 眞·善·美 전광판 스타일) -->
+      <section class="ranking-stage-card" aria-label="실시간 팬덤 걸음수 랭킹">
+        <div class="ranking-header">
+          <div>
+            <span class="ranking-eyebrow">REAL-TIME LEADERBOARD</span>
+            <h3>실시간 트롯 스타 걸음수 순위</h3>
+          </div>
+          <div class="total-fandom-badge">
+            <span>전체 팬덤 합산</span>
+            <strong id="all-fandom-steps">0보</strong>
+          </div>
+        </div>
+
+        <!-- TOP 3 眞·善·美 스포트라이트 포디움 -->
+        <div id="podium-row" class="podium-row"></div>
+
+        <!-- 전체 순위 리스트 -->
+        <div id="ranking-list" class="ranking-list"></div>
+
+        <div class="ranking-footer">
+          <button type="button" id="share-walk-btn" class="btn-share-gold">
+            💬 오늘 내 가수 응원 기록 자랑하기
+          </button>
+          <button type="button" id="reset-demo-btn" class="btn-reset-dark">
+            내 걸음 초기화
+          </button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status"></div>
+
+  <script src="./singers.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

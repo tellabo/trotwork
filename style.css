@@ -1,0 +1,674 @@
+*, *::before, *::after {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:root {
+  --bg-deep: #090d16;
+  --bg-navy: #0f172a;
+  --card-navy: #131c31;
+  --card-navy-light: #1b2640;
+  --gold-primary: #f59e0b;
+  --gold-bright: #fde047;
+  --gold-metallic: linear-gradient(135deg, #fde68a 0%, #f59e0b 50%, #b45309 100%);
+  --crimson-accent: #e11d48;
+  --text-white: #f8fafc;
+  --text-silver: #cbd5e1;
+  --text-muted: #94a3b8;
+  --border-gold: rgba(245, 158, 11, 0.38);
+  --border-subtle: rgba(255, 255, 255, 0.1);
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  overflow-x: hidden;
+  font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+  background-color: var(--bg-deep);
+  color: var(--text-white);
+  min-height: 100dvh;
+}
+
+.stage-bg {
+  min-height: 100dvh;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(245, 158, 11, 0.22) 0%, rgba(15, 23, 42, 0) 52%),
+    radial-gradient(circle at 85% 20%, rgba(225, 29, 72, 0.14) 0%, rgba(9, 13, 22, 0) 45%),
+    var(--bg-deep);
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+}
+
+.app-shell {
+  width: 100%;
+  max-width: 520px;
+  padding: 20px 16px 52px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* 방송 오디션 타이틀 헤더 */
+.broadcast-header {
+  text-align: center;
+  padding: 4px 0 2px;
+}
+
+.program-top-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid var(--border-gold);
+  padding: 4px 12px;
+  border-radius: 999px;
+  margin-bottom: 8px;
+}
+
+.live-badge {
+  font-size: 11px;
+  font-weight: 800;
+  color: #fb7185;
+  letter-spacing: 0.6px;
+}
+
+.season-tag {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--gold-bright);
+  letter-spacing: 0.8px;
+}
+
+.brand-logo {
+  margin: 0;
+  font-size: 34px;
+  font-weight: 900;
+  letter-spacing: 1.5px;
+  color: #ffffff;
+  text-shadow: 0 2px 16px rgba(245, 158, 11, 0.45);
+}
+
+.brand-logo span {
+  background: var(--gold-metallic);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.brand-sub {
+  margin: 6px 0 0;
+  font-size: 14.5px;
+  color: var(--text-silver);
+  font-weight: 500;
+  word-break: keep-all;
+}
+
+/* 메인 스타 전광판 카드 */
+.hero-stage-card {
+  background: linear-gradient(180deg, var(--card-navy-light) 0%, var(--card-navy) 100%);
+  border: 1.5px solid var(--border-gold);
+  border-radius: 22px;
+  padding: 18px 16px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.star-profile-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.star-emblem {
+  position: relative;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: var(--gold-metallic);
+  color: #090d16;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 0 18px rgba(245, 158, 11, 0.45);
+}
+
+.crown-icon {
+  font-size: 14px;
+  line-height: 1;
+}
+
+.star-emblem strong {
+  font-size: 17px;
+  font-weight: 900;
+  letter-spacing: -0.5px;
+}
+
+.star-info-col {
+  flex: 1;
+  min-width: 0;
+}
+
+.star-rank-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.rank-pill {
+  background: var(--crimson-accent);
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+
+.star-title-text {
+  font-size: 12.5px;
+  color: var(--gold-bright);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.star-name-heading {
+  margin: 4px 0 0;
+  font-size: 26px;
+  font-weight: 900;
+  color: #ffffff;
+  letter-spacing: -0.5px;
+}
+
+.change-star-btn {
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border-gold);
+  background: rgba(245, 158, 11, 0.14);
+  color: var(--gold-bright);
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+/* 전광판 스코어보드 */
+.scoreboard-box {
+  background: #080c14;
+  border: 1px solid rgba(245, 158, 11, 0.3);
+  border-radius: 16px;
+  padding: 16px 14px;
+  text-align: center;
+}
+
+.score-row-main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.score-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+.score-number {
+  font-size: 40px;
+  font-weight: 900;
+  line-height: 1.1;
+  background: var(--gold-metallic);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  letter-spacing: -1px;
+}
+
+.score-unit {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--gold-bright);
+  margin-top: 2px;
+}
+
+.score-sub-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding-top: 12px;
+}
+
+.sub-stat {
+  text-align: center;
+}
+
+.sub-stat span {
+  display: block;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.sub-stat strong {
+  display: block;
+  font-size: 15.5px;
+  font-weight: 800;
+  color: #ffffff;
+  margin-top: 2px;
+}
+
+/* 만보기 버튼 */
+.pedometer-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.btn-gold-primary {
+  width: 100%;
+  height: 54px;
+  border: none;
+  border-radius: 14px;
+  background: var(--gold-metallic);
+  color: #090d16;
+  font-size: 17.5px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgba(245, 158, 11, 0.35);
+  transition: transform 0.12s ease;
+}
+
+.btn-gold-primary.active-walking {
+  background: linear-gradient(135deg, #fb7185 0%, #e11d48 100%);
+  color: #ffffff;
+  box-shadow: 0 6px 20px rgba(225, 29, 72, 0.4);
+}
+
+.sensor-hint {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--text-silver);
+  text-align: center;
+  word-break: keep-all;
+}
+
+.quick-walk-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  padding: 8px 10px;
+}
+
+.quick-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.quick-btns {
+  display: flex;
+  gap: 6px;
+}
+
+.btn-step-add {
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-gold);
+  background: rgba(245, 158, 11, 0.12);
+  color: var(--gold-bright);
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+/* 가수 선택 드로어 */
+.picker-panel {
+  background: var(--card-navy);
+  border: 1.5px solid var(--border-gold);
+  border-radius: 20px;
+  padding: 16px;
+}
+
+.picker-panel.hidden {
+  display: none;
+}
+
+.picker-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.picker-head h3 {
+  margin: 0;
+  font-size: 16.5px;
+  font-weight: 800;
+  color: var(--gold-bright);
+}
+
+.close-picker-btn {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.star-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.star-pick-item {
+  padding: 10px 6px;
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle);
+  background: rgba(255, 255, 255, 0.04);
+  color: #ffffff;
+  text-align: center;
+  cursor: pointer;
+}
+
+.star-pick-item.selected {
+  background: rgba(245, 158, 11, 0.22);
+  border-color: var(--gold-primary);
+  color: var(--gold-bright);
+}
+
+.star-pick-item strong {
+  display: block;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.star-pick-item span {
+  display: block;
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+/* 랭킹 보드 */
+.ranking-stage-card {
+  background: var(--card-navy);
+  border: 1px solid var(--border-subtle);
+  border-radius: 22px;
+  padding: 18px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ranking-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.ranking-eyebrow {
+  display: block;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--gold-primary);
+  letter-spacing: 0.8px;
+}
+
+.ranking-header h3 {
+  margin: 2px 0 0;
+  font-size: 19px;
+  font-weight: 900;
+  color: #ffffff;
+}
+
+.total-fandom-badge {
+  text-align: right;
+  background: rgba(255, 255, 255, 0.05);
+  padding: 6px 10px;
+  border-radius: 10px;
+}
+
+.total-fandom-badge span {
+  display: block;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.total-fandom-badge strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--gold-bright);
+}
+
+/* TOP 3 眞·善·美 포디움 */
+.podium-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.podium-card {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(15, 23, 42, 0.9) 100%);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 12px 6px;
+  text-align: center;
+  cursor: pointer;
+}
+
+.podium-card.jin {
+  border-color: var(--gold-primary);
+  background: linear-gradient(180deg, rgba(245, 158, 11, 0.25) 0%, rgba(15, 23, 42, 0.95) 100%);
+}
+
+.podium-crown {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 900;
+  padding: 2px 8px;
+  border-radius: 999px;
+  margin-bottom: 6px;
+}
+
+.podium-card.jin .podium-crown {
+  background: var(--gold-primary);
+  color: #090d16;
+}
+
+.podium-card.sun .podium-crown {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+.podium-card.mi .podium-crown {
+  background: #d97706;
+  color: #ffffff;
+}
+
+.podium-name {
+  display: block;
+  font-size: 16px;
+  font-weight: 900;
+  color: #ffffff;
+}
+
+.podium-steps {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--gold-bright);
+  margin-top: 3px;
+}
+
+/* 전체 랭킹 리스트 */
+.ranking-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.rank-item {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 10px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  cursor: pointer;
+}
+
+.rank-item.my-star {
+  background: rgba(245, 158, 11, 0.14);
+  border-color: var(--border-gold);
+}
+
+.rank-num {
+  font-size: 15px;
+  font-weight: 900;
+  text-align: center;
+  color: var(--text-silver);
+}
+
+.rank-item.my-star .rank-num {
+  color: var(--gold-bright);
+}
+
+.rank-meta {
+  min-width: 0;
+}
+
+.rank-name-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.rank-singer-name {
+  font-size: 15.5px;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.my-pick-tag {
+  font-size: 10.5px;
+  font-weight: 800;
+  background: var(--crimson-accent);
+  color: #ffffff;
+  padding: 1px 6px;
+  border-radius: 4px;
+}
+
+.rank-bar-bg {
+  width: 100%;
+  height: 5px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 999px;
+  margin-top: 6px;
+  overflow: hidden;
+}
+
+.rank-bar-fill {
+  height: 100%;
+  background: var(--gold-metallic);
+  border-radius: 999px;
+}
+
+.rank-steps-col {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.rank-steps-val {
+  display: block;
+  font-size: 14.5px;
+  font-weight: 800;
+  color: var(--gold-bright);
+}
+
+.rank-my-contrib {
+  display: block;
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.ranking-footer {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  gap: 8px;
+}
+
+.btn-share-gold {
+  height: 46px;
+  border-radius: 12px;
+  border: none;
+  background: #fee500;
+  color: #191919;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.btn-reset-dark {
+  height: 46px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-silver);
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #1e293b;
+  border: 1px solid var(--gold-primary);
+  color: #ffffff;
+  padding: 12px 20px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+  z-index: 99;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  max-width: 90vw;
+  text-align: center;
+}
+
+.toast.hidden {
+  display: none;
+}
