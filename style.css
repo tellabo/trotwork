@@ -444,6 +444,7 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
 }
 
 .ranking-title-group {
@@ -464,6 +465,15 @@ html, body {
 .hint-inline {
   font-size: 10px;
   color: var(--text-sub);
+  white-space: nowrap;
+}
+
+.hint-inline.sync-ok {
+  color: var(--gold-soft);
+}
+
+.hint-inline.sync-err {
+  color: #ff7a7a;
 }
 
 /* 좌측 열 위~아래 1~5위, 우측 열 위~아래 6~10위 2열 컬럼 레이아웃 */

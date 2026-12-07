@@ -1,31 +1,33 @@
 (() => {
-  const STATE_KEY = "trotwork_v35_user_cache";
+  const STATE_KEY = "trotwork_v37_user_cache";
   const FIXED_STAR_KEY = "trotwork_fixed_star_id";
   const CLIENT_ID_KEY = "trotwork_client_uid";
   const SHARE_URL = "https://tellabo.github.io/trotwork/";
   const DB_JSON_URL = "./db.json";
   const FIREBASE_DB_URL = "https://trotwork-22604-default-rtdb.asia-southeast1.firebasedatabase.app";
-  const APP_VERSION = "v35";
+  const APP_VERSION = "v37";
   const DEFAULT_BASE_JOINED_FANS = 0;
-  const SHARED_POLL_INTERVAL_MS = 800;
-  const SYNC_FLUSH_INTERVAL_MS = 180;
+  const SHARED_POLL_INTERVAL_MS = 1500;
+  const ACTIVE_WALK_POLL_INTERVAL_MS = 900;
+  const DELTA_BATCH_WINDOW_MS = 350;
+  const SYNC_FLUSH_INTERVAL_MS = 350;
 
-  // iOS와 Android의 보행 감도를 균등하게 맞추기 위한 설정
-  const CALIBRATION_MS = 450;
-  const CALIBRATION_MIN_SAMPLES = 3;
-  const STEP_RETURN_RATIO = 0.52;
+  // iOS 감도 2배 강화 및 서버 동기화 안정화 설정
+  const CALIBRATION_MS = 250;
+  const CALIBRATION_MIN_SAMPLES = 2;
+  const STEP_RETURN_RATIO = 0.42;
   const STEP_WINDOW_MS = 2500;
 
   const DEVICE_PROFILES = {
     ios: {
       platform: "ios",
-      linearThreshold: 2.35,
-      gravityThreshold: 2.75,
-      minIntervalMs: 300,
+      linearThreshold: 1.18,
+      gravityThreshold: 1.38,
+      minIntervalMs: 210,
       requiredConsecutiveSteps: 1,
-      stepMultiplier: 1.0,
-      calibrationMs: 450,
-      baselineAlpha: 0.93
+      stepMultiplier: 2.0,
+      calibrationMs: 250,
+      baselineAlpha: 0.90
     },
     android: {
       platform: "android",
@@ -39,13 +41,13 @@
     },
     default: {
       platform: "default",
-      linearThreshold: 2.85,
-      gravityThreshold: 3.45,
-      minIntervalMs: 310,
+      linearThreshold: 2.4,
+      gravityThreshold: 2.9,
+      minIntervalMs: 280,
       requiredConsecutiveSteps: 1,
       stepMultiplier: 1.0,
-      calibrationMs: 450,
-      baselineAlpha: 0.94
+      calibrationMs: 400,
+      baselineAlpha: 0.93
     }
   };
 
@@ -91,6 +93,7 @@
 
   const brandPulseDotEl = document.getElementById("brand-pulse-dot");
   const appVersionBadgeEl = document.getElementById("app-version-badge");
+  const syncStatusHintEl = document.getElementById("sync-status-hint");
   const starSelectEl = document.getElementById("star-select");
   const starPickerTriggerEl = document.getElementById("star-picker-trigger");
   const starPickerPopoverEl = document.getElementById("star-picker-popover");
@@ -203,8 +206,29 @@
     pendingDeltaByStar: {},
     flushTimerId: null,
     isFlushing: false,
-    sseSource: null
+    sseSource: null,
+    syncState: "init",
+    lastSyncError: ""
   };
+
+  function setSyncState(nextState, errMsg = "") {
+    memoryStore.syncState = nextState;
+    memoryStore.lastSyncError = errMsg || "";
+    if (!syncStatusHintEl) return;
+
+    syncStatusHintEl.classList.remove("sync-ok", "sync-err");
+    if (nextState === "synced") {
+      syncStatusHintEl.textContent = "터치 시 가수 고정 · 실시간 동기화됨";
+      syncStatusHintEl.classList.add("sync-ok");
+    } else if (nextState === "syncing") {
+      syncStatusHintEl.textContent = "터치 시 가수 고정 · 동기화 중...";
+    } else if (nextState === "error") {
+      syncStatusHintEl.textContent = `터치 시 가수 고정 · DB연결확인(${memoryStore.lastSyncError || "오류"})`;
+      syncStatusHintEl.classList.add("sync-err");
+    } else {
+      syncStatusHintEl.textContent = "터치 시 가수 고정 · 동기화 대기";
+    }
+  }
 
   function safeStorageGet(key) {
     try {
@@ -427,6 +451,7 @@
         try {
           const parsed = JSON.parse(evt.data);
           applyFirebasePatch(parsed.path, parsed.data);
+          setSyncState("synced");
         } catch (_) {}
       });
 
@@ -439,6 +464,7 @@
               applyFirebasePatch(`${basePath}/${k}`, v);
             });
           }
+          setSyncState("synced");
         } catch (_) {}
       });
 
@@ -451,9 +477,10 @@
   async function syncVisitorToFirebase() {
     const root = getFirebaseRootUrl();
     if (!root || window.location.protocol === "file:" || !memoryStore.clientId) return;
+    setSyncState("syncing");
     try {
       const visitorUrl = `${root}/visitors/${encodeURIComponent(memoryStore.clientId)}.json`;
-      await fetch(visitorUrl, {
+      const res = await fetch(visitorUrl, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -462,14 +489,21 @@
           updatedAt: Date.now()
         })
       });
+      if (!res.ok) {
+        setSyncState("error", `HTTP ${res.status}`);
+        return;
+      }
       await loadFirebaseRealtimeSnapshot();
-    } catch (_) {}
+    } catch (_) {
+      setSyncState("error", "네트워크");
+    }
   }
 
   function queueFirebaseStepDelta(starId, stepsDelta) {
     if (!starId || stepsDelta <= 0) return;
     const prev = Number(memoryStore.pendingDeltaByStar[starId] || 0);
     memoryStore.pendingDeltaByStar[starId] = prev + stepsDelta;
+    setSyncState("syncing");
 
     if (!memoryStore.flushTimerId) {
       memoryStore.flushTimerId = setTimeout(() => {
@@ -488,6 +522,7 @@
 
     memoryStore.isFlushing = true;
     memoryStore.pendingDeltaByStar = {};
+    setSyncState("syncing");
 
     const keys = getDateKeys();
 
@@ -498,7 +533,10 @@
 
         const starUrl = `${root}/singers/${encodeURIComponent(starId)}.json`;
         const currentRes = await fetch(`${starUrl}?t=${Date.now()}`, { cache: "no-store" });
-        const currentRaw = currentRes.ok ? await currentRes.json() : null;
+        if (!currentRes.ok) {
+          throw new Error(`HTTP ${currentRes.status}`);
+        }
+        const currentRaw = await currentRes.json();
         const normalized = normalizeSharedEntry(currentRaw, keys);
 
         const nextEntry = {
@@ -512,20 +550,24 @@
           updatedAt: Date.now()
         };
 
-        await fetch(starUrl, {
+        const putRes = await fetch(starUrl, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(nextEntry)
         });
+        if (!putRes.ok) {
+          throw new Error(`HTTP ${putRes.status}`);
+        }
 
         memoryStore.firebaseSingersMap[starId] = nextEntry;
       }
       await loadFirebaseRealtimeSnapshot();
-    } catch (_) {
+    } catch (err) {
       entries.forEach(([starId, deltaRaw]) => {
         const currentQueued = Number(memoryStore.pendingDeltaByStar[starId] || 0);
         memoryStore.pendingDeltaByStar[starId] = currentQueued + Number(deltaRaw || 0);
       });
+      setSyncState("error", err && err.message ? err.message : "쓰기실패");
     } finally {
       memoryStore.isFlushing = false;
       if (Object.values(memoryStore.pendingDeltaByStar).some((v) => Number(v) > 0) && !memoryStore.flushTimerId) {
@@ -543,10 +585,16 @@
 
     try {
       const res = await fetch(`${root}.json?t=${Date.now()}`, { cache: "no-store" });
-      if (!res.ok) return;
+      if (!res.ok) {
+        setSyncState("error", `HTTP ${res.status}`);
+        return;
+      }
       const data = await res.json();
       applyFirebaseSnapshotData(data);
-    } catch (_) {}
+      setSyncState("synced");
+    } catch (_) {
+      setSyncState("error", "읽기실패");
+    }
   }
 
   function getSharedBase(starId) {
@@ -969,7 +1017,7 @@
     memoryStore.fractionalRemainder = 0;
     syncWalkingBlinkState();
     if (sensorBtnTextEl) sensorBtnTextEl.textContent = "걷는 중 (정지)";
-    showToast("만보기 시작 (기기 균등 감도 적용)");
+    showToast(activePlatform === "ios" ? "만보기 시작 (iOS 2배 감도)" : "만보기 시작");
 
     try {
       window.addEventListener("devicemotion", handleDeviceMotion);
@@ -1114,6 +1162,169 @@
       loadFirebaseRealtimeSnapshot();
     }
   }, SHARED_POLL_INTERVAL_MS);
+
+
+  // 다수 동시 접속 대응: 개별 유저·배치 단위 고유 키로 델타를 기록해 덮어쓰기 충돌 방지
+  memoryStore.firebaseStepLogsMap = {};
+  memoryStore.seqCounter = 0;
+
+  function accumulateStepLogMap(rawLogs, keys, targetMap) {
+    if (!rawLogs || typeof rawLogs !== "object") return;
+    Object.values(rawLogs).forEach((item) => {
+      if (!item || typeof item !== "object") return;
+      const steps = Math.max(0, Math.floor(Number(item.steps || 0)));
+      if (steps <= 0) return;
+
+      const cur = targetMap || { today: 0, week: 0, month: 0, total: 0 };
+      if (!item.dayKey || item.dayKey === keys.dayKey) {
+        cur.today += steps;
+      }
+      if (!item.weekKey || item.weekKey === keys.weekKey) {
+        cur.week += steps;
+      }
+      if (!item.monthKey || item.monthKey === keys.monthKey) {
+        cur.month += steps;
+      }
+      cur.total += steps;
+    });
+  }
+
+  const origApplyFirebaseSnapshotData = applyFirebaseSnapshotData;
+  applyFirebaseSnapshotData = function(data) {
+    const keys = getDateKeys();
+    const nextLogs = {};
+    if (data && data.stepLogs && typeof data.stepLogs === "object") {
+      Object.entries(data.stepLogs).forEach(([rawKey, starLogs]) => {
+        const matched = singersList.find(
+          (s) => s.id === rawKey || s.id.toLowerCase() === String(rawKey).toLowerCase()
+        );
+        const starId = matched ? matched.id : rawKey;
+        if (starLogs && typeof starLogs === "object") {
+          nextLogs[starId] = starLogs;
+        }
+      });
+    }
+    memoryStore.firebaseStepLogsMap = nextLogs;
+    origApplyFirebaseSnapshotData(data);
+  };
+
+  const origApplyFirebasePatch = applyFirebasePatch;
+  applyFirebasePatch = function(path, value) {
+    const cleanPath = String(path || "/").replace(/^\/+|\/+$/g, "");
+    const parts = cleanPath ? cleanPath.split("/") : [];
+    if (parts[0] === "stepLogs") {
+      if (parts.length === 1) {
+        const nextLogs = {};
+        if (value && typeof value === "object") {
+          Object.entries(value).forEach(([rawKey, starLogs]) => {
+            const matched = singersList.find(
+              (s) => s.id === rawKey || s.id.toLowerCase() === String(rawKey).toLowerCase()
+            );
+            const starId = matched ? matched.id : rawKey;
+            if (starLogs && typeof starLogs === "object") nextLogs[starId] = starLogs;
+          });
+        }
+        memoryStore.firebaseStepLogsMap = nextLogs;
+      } else if (parts.length === 2) {
+        const rawStarKey = decodeURIComponent(parts[1]);
+        const matched = singersList.find(
+          (s) => s.id === rawStarKey || s.id.toLowerCase() === rawStarKey.toLowerCase()
+        );
+        const starId = matched ? matched.id : rawStarKey;
+        if (value && typeof value === "object") {
+          memoryStore.firebaseStepLogsMap[starId] = value;
+        } else {
+          delete memoryStore.firebaseStepLogsMap[starId];
+        }
+      } else if (parts.length >= 3) {
+        const rawStarKey = decodeURIComponent(parts[1]);
+        const matched = singersList.find(
+          (s) => s.id === rawStarKey || s.id.toLowerCase() === rawStarKey.toLowerCase()
+        );
+        const starId = matched ? matched.id : rawStarKey;
+        const logId = decodeURIComponent(parts[2]);
+        if (!memoryStore.firebaseStepLogsMap[starId]) memoryStore.firebaseStepLogsMap[starId] = {};
+        if (value) {
+          memoryStore.firebaseStepLogsMap[starId][logId] = value;
+        } else {
+          delete memoryStore.firebaseStepLogsMap[starId][logId];
+        }
+      }
+      renderAll();
+      return;
+    }
+    origApplyFirebasePatch(path, value);
+  };
+
+  const origGetSharedBase = getSharedBase;
+  getSharedBase = function(starId) {
+    const base = origGetSharedBase(starId);
+    const keys = getDateKeys();
+    const logTotals = { today: 0, week: 0, month: 0, total: 0 };
+    accumulateStepLogMap(memoryStore.firebaseStepLogsMap[starId], keys, logTotals);
+    return {
+      today: base.today + logTotals.today,
+      week: base.week + logTotals.week,
+      month: base.month + logTotals.month,
+      total: base.total + logTotals.total
+    };
+  };
+
+  flushFirebaseStepDeltas = async function() {
+    const root = getFirebaseRootUrl();
+    if (!root || window.location.protocol === "file:" || memoryStore.isFlushing) return;
+
+    const entries = Object.entries(memoryStore.pendingDeltaByStar).filter(([, v]) => Number(v) > 0);
+    if (entries.length === 0) return;
+
+    memoryStore.isFlushing = true;
+    memoryStore.pendingDeltaByStar = {};
+    setSyncState("syncing");
+    const keys = getDateKeys();
+
+    try {
+      for (const [starId, deltaRaw] of entries) {
+        const delta = Math.floor(Number(deltaRaw || 0));
+        if (delta <= 0) continue;
+        memoryStore.seqCounter += 1;
+        const logKey = `${memoryStore.clientId || "anon"}_${Date.now()}_${memoryStore.seqCounter}`;
+        const logPayload = {
+          uid: memoryStore.clientId || "anon",
+          steps: delta,
+          dayKey: keys.dayKey,
+          weekKey: keys.weekKey,
+          monthKey: keys.monthKey,
+          ts: Date.now()
+        };
+        const logUrl = `${root}/stepLogs/${encodeURIComponent(starId)}/${encodeURIComponent(logKey)}.json`;
+        const putRes = await fetch(logUrl, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(logPayload)
+        });
+        if (!putRes.ok) {
+          throw new Error(`HTTP ${putRes.status}`);
+        }
+        if (!memoryStore.firebaseStepLogsMap[starId]) memoryStore.firebaseStepLogsMap[starId] = {};
+        memoryStore.firebaseStepLogsMap[starId][logKey] = logPayload;
+      }
+      await loadFirebaseRealtimeSnapshot();
+    } catch (err) {
+      entries.forEach(([starId, deltaRaw]) => {
+        const currentQueued = Number(memoryStore.pendingDeltaByStar[starId] || 0);
+        memoryStore.pendingDeltaByStar[starId] = currentQueued + Number(deltaRaw || 0);
+      });
+      setSyncState("error", err && err.message ? err.message : "쓰기실패");
+    } finally {
+      memoryStore.isFlushing = false;
+      if (Object.values(memoryStore.pendingDeltaByStar).some((v) => Number(v) > 0) && !memoryStore.flushTimerId) {
+        memoryStore.flushTimerId = setTimeout(() => {
+          memoryStore.flushTimerId = null;
+          flushFirebaseStepDeltas();
+        }, SYNC_FLUSH_INTERVAL_MS);
+      }
+    }
+  };
 
   populateSelectOptions();
   renderAll();
