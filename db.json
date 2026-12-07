@@ -1,8 +1,8 @@
 {
-  "version": "v34",
-  "syncMode": "firebase_rtdb_single_source_of_truth",
+  "version": "v35",
+  "syncMode": "firebase_rtdb_atomic_rtdb_sdk_sync",
   "firebaseDbUrl": "https://trotwork-22604-default-rtdb.asia-southeast1.firebasedatabase.app",
-  "updatedAt": "2026-12-07T21:21:00+09:00",
+  "updatedAt": "2026-12-07T21:29:00+09:00",
   "baseJoinedFans": 0,
   "singers": [
     {

@@ -1,50 +1,50 @@
 (() => {
-  const STATE_KEY = "trotwork_v34_user_cache";
+  const STATE_KEY = "trotwork_v35_user_cache";
   const FIXED_STAR_KEY = "trotwork_fixed_star_id";
   const CLIENT_ID_KEY = "trotwork_client_uid";
   const SHARE_URL = "https://tellabo.github.io/trotwork/";
   const DB_JSON_URL = "./db.json";
   const FIREBASE_DB_URL = "https://trotwork-22604-default-rtdb.asia-southeast1.firebasedatabase.app";
-  const APP_VERSION = "v34";
+  const APP_VERSION = "v35";
   const DEFAULT_BASE_JOINED_FANS = 0;
-  const SHARED_POLL_INTERVAL_MS = 1000;
-  const SYNC_FLUSH_INTERVAL_MS = 200;
+  const SHARED_POLL_INTERVAL_MS = 800;
+  const SYNC_FLUSH_INTERVAL_MS = 180;
 
-  // 보행 측정 기본 설정 (아이폰 감도를 갤럭시 감도 수준으로 정렬)
-  const CALIBRATION_MS = 550;
+  // iOS와 Android의 보행 감도를 균등하게 맞추기 위한 설정
+  const CALIBRATION_MS = 450;
   const CALIBRATION_MIN_SAMPLES = 3;
-  const STEP_RETURN_RATIO = 0.48;
-  const STEP_WINDOW_MS = 2400;
+  const STEP_RETURN_RATIO = 0.52;
+  const STEP_WINDOW_MS = 2500;
 
   const DEVICE_PROFILES = {
     ios: {
       platform: "ios",
-      linearThreshold: 3.15,
-      gravityThreshold: 3.85,
-      minIntervalMs: 320,
-      requiredConsecutiveSteps: 2,
+      linearThreshold: 2.35,
+      gravityThreshold: 2.75,
+      minIntervalMs: 300,
+      requiredConsecutiveSteps: 1,
       stepMultiplier: 1.0,
-      calibrationMs: 550,
-      baselineAlpha: 0.94
+      calibrationMs: 450,
+      baselineAlpha: 0.93
     },
     android: {
       platform: "android",
       linearThreshold: 3.15,
       gravityThreshold: 3.85,
       minIntervalMs: 320,
-      requiredConsecutiveSteps: 2,
+      requiredConsecutiveSteps: 1,
       stepMultiplier: 1.0,
-      calibrationMs: 550,
+      calibrationMs: 450,
       baselineAlpha: 0.94
     },
     default: {
       platform: "default",
-      linearThreshold: 3.15,
-      gravityThreshold: 3.85,
-      minIntervalMs: 320,
-      requiredConsecutiveSteps: 2,
+      linearThreshold: 2.85,
+      gravityThreshold: 3.45,
+      minIntervalMs: 310,
+      requiredConsecutiveSteps: 1,
       stepMultiplier: 1.0,
-      calibrationMs: 550,
+      calibrationMs: 450,
       baselineAlpha: 0.94
     }
   };
@@ -229,7 +229,11 @@
     }
     memoryStore.clientId = existingId;
     if (memoryStore.clientId) {
-      memoryStore.firebaseVisitorsMap[memoryStore.clientId] = { updatedAt: Date.now() };
+      memoryStore.firebaseVisitorsMap[memoryStore.clientId] = {
+        platform: activePlatform,
+        version: APP_VERSION,
+        updatedAt: Date.now()
+      };
       memoryStore.firebaseVisitorsCount = Math.max(
         Number(memoryStore.firebaseVisitorsCount || 0),
         Object.keys(memoryStore.firebaseVisitorsMap).length
@@ -239,8 +243,9 @@
 
   function getCumulativeJoinedFansCount() {
     const baseCount = Number(memoryStore.baseJoinedFans || DEFAULT_BASE_JOINED_FANS);
-    const mapCount = Object.keys(memoryStore.firebaseVisitorsMap || {}).length;
-    const remoteVisitors = Math.max(Number(memoryStore.firebaseVisitorsCount || 0), mapCount);
+    const mapKeys = Object.keys(memoryStore.firebaseVisitorsMap || {});
+    const countFromMap = mapKeys.length;
+    const remoteVisitors = Math.max(Number(memoryStore.firebaseVisitorsCount || 0), countFromMap);
     const localExtra = memoryStore.clientId || memoryStore.isNewLocalVisitor ? 1 : 0;
     return baseCount + Math.max(remoteVisitors, localExtra);
   }
@@ -255,7 +260,13 @@
     if (!data || typeof data !== "object") {
       memoryStore.firebaseSingersMap = {};
       memoryStore.firebaseVisitorsMap = memoryStore.clientId
-        ? { [memoryStore.clientId]: { updatedAt: Date.now() } }
+        ? {
+            [memoryStore.clientId]: {
+              platform: activePlatform,
+              version: APP_VERSION,
+              updatedAt: Date.now()
+            }
+          }
         : {};
       memoryStore.firebaseVisitorsCount = Object.keys(memoryStore.firebaseVisitorsMap).length;
       renderAll();
@@ -263,16 +274,25 @@
     }
 
     if (data.visitors && typeof data.visitors === "object") {
-      memoryStore.firebaseVisitorsMap = {
-        ...data.visitors,
-        ...(memoryStore.clientId
-          ? { [memoryStore.clientId]: { ...(data.visitors[memoryStore.clientId] || {}), updatedAt: Date.now() } }
-          : {})
-      };
-      memoryStore.firebaseVisitorsCount = Object.keys(memoryStore.firebaseVisitorsMap).length;
+      const mergedVisitors = { ...data.visitors };
+      if (memoryStore.clientId && !mergedVisitors[memoryStore.clientId]) {
+        mergedVisitors[memoryStore.clientId] = {
+          platform: activePlatform,
+          version: APP_VERSION,
+          updatedAt: Date.now()
+        };
+      }
+      memoryStore.firebaseVisitorsMap = mergedVisitors;
+      memoryStore.firebaseVisitorsCount = Object.keys(mergedVisitors).length;
     } else {
       memoryStore.firebaseVisitorsMap = memoryStore.clientId
-        ? { [memoryStore.clientId]: { updatedAt: Date.now() } }
+        ? {
+            [memoryStore.clientId]: {
+              platform: activePlatform,
+              version: APP_VERSION,
+              updatedAt: Date.now()
+            }
+          }
         : {};
       memoryStore.firebaseVisitorsCount = Object.keys(memoryStore.firebaseVisitorsMap).length;
     }
@@ -305,7 +325,13 @@
       } else {
         memoryStore.firebaseSingersMap = {};
         memoryStore.firebaseVisitorsMap = memoryStore.clientId
-          ? { [memoryStore.clientId]: { updatedAt: Date.now() } }
+          ? {
+              [memoryStore.clientId]: {
+                platform: activePlatform,
+                version: APP_VERSION,
+                updatedAt: Date.now()
+              }
+            }
           : {};
         memoryStore.firebaseVisitorsCount = Object.keys(memoryStore.firebaseVisitorsMap).length;
         renderAll();
@@ -351,11 +377,16 @@
       }
     } else if (parts[0] === "visitors") {
       if (parts.length === 1) {
-        memoryStore.firebaseVisitorsMap = value && typeof value === "object" ? value : {};
-        if (memoryStore.clientId && !memoryStore.firebaseVisitorsMap[memoryStore.clientId]) {
-          memoryStore.firebaseVisitorsMap[memoryStore.clientId] = { updatedAt: Date.now() };
+        const nextVisitors = value && typeof value === "object" ? { ...value } : {};
+        if (memoryStore.clientId && !nextVisitors[memoryStore.clientId]) {
+          nextVisitors[memoryStore.clientId] = {
+            platform: activePlatform,
+            version: APP_VERSION,
+            updatedAt: Date.now()
+          };
         }
-        memoryStore.firebaseVisitorsCount = Object.keys(memoryStore.firebaseVisitorsMap).length;
+        memoryStore.firebaseVisitorsMap = nextVisitors;
+        memoryStore.firebaseVisitorsCount = Object.keys(nextVisitors).length;
         renderAll();
       } else {
         const vid = decodeURIComponent(parts[1]);
@@ -363,6 +394,13 @@
           memoryStore.firebaseVisitorsMap[vid] = value;
         } else {
           delete memoryStore.firebaseVisitorsMap[vid];
+        }
+        if (memoryStore.clientId && !memoryStore.firebaseVisitorsMap[memoryStore.clientId]) {
+          memoryStore.firebaseVisitorsMap[memoryStore.clientId] = {
+            platform: activePlatform,
+            version: APP_VERSION,
+            updatedAt: Date.now()
+          };
         }
         memoryStore.firebaseVisitorsCount = Object.keys(memoryStore.firebaseVisitorsMap).length;
         renderAll();
@@ -889,7 +927,7 @@
     }
 
     const minInterval = Number(deviceProfile.minIntervalMs || 320);
-    const reqSteps = Number(deviceProfile.requiredConsecutiveSteps || 2);
+    const reqSteps = Number(deviceProfile.requiredConsecutiveSteps || 1);
 
     if (!awaitingPeakReturn) {
       if (diff >= signal.threshold && now - lastStepTimestamp >= minInterval) {
@@ -931,7 +969,7 @@
     memoryStore.fractionalRemainder = 0;
     syncWalkingBlinkState();
     if (sensorBtnTextEl) sensorBtnTextEl.textContent = "걷는 중 (정지)";
-    showToast("만보기 시작 (갤럭시 기준 감도 적용)");
+    showToast("만보기 시작 (기기 균등 감도 적용)");
 
     try {
       window.addEventListener("devicemotion", handleDeviceMotion);
