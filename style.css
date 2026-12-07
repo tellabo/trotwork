@@ -5,7 +5,7 @@
 
 :root {
   --bg-obsidian: #070709;
-  --surface-glass: rgba(18, 17, 22, 0.9);
+  --surface-glass: rgba(18, 17, 22, 0.92);
   --border-hairline: rgba(255, 255, 255, 0.09);
   --border-gold: rgba(255, 168, 52, 0.52);
 
@@ -136,6 +136,7 @@ html, body {
 
 /* 공통 글래스 패널 */
 .glass-panel {
+  position: relative;
   background: var(--surface-glass);
   border: 1px solid var(--border-hairline);
   border-radius: 16px;
@@ -149,7 +150,7 @@ html, body {
   border-color: rgba(255, 168, 52, 0.3);
 }
 
-/* 심플 & 고대비 가수 선택 셀렉트 버튼 */
+/* 심플 & 고대비 가수 선택 버튼 */
 .picker-bar {
   display: flex;
   align-items: center;
@@ -166,7 +167,6 @@ html, body {
 }
 
 .select-btn-box {
-  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -178,6 +178,7 @@ html, body {
   border: 1.5px solid #ffb347;
   background: linear-gradient(135deg, rgba(255, 122, 24, 0.28) 0%, rgba(255, 210, 125, 0.14) 100%);
   box-shadow: 0 0 14px rgba(255, 138, 36, 0.22);
+  cursor: pointer;
 }
 
 .select-display-text {
@@ -204,15 +205,70 @@ html, body {
   flex-shrink: 0;
 }
 
-.native-select-overlay {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  font-size: 16px;
+/* 커스텀 20명 선택 팝오버 */
+.picker-popover {
+  position: relative;
+  background: #141319;
+  border: 1.5px solid #ffb347;
+  border-radius: 12px;
+  padding: 8px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.78);
+  z-index: 20;
+}
+
+.picker-popover.hidden {
+  display: none;
+}
+
+.picker-popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px 6px;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--gold-soft);
+}
+
+.picker-close-btn {
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-size: 10.5px;
+  font-weight: 700;
   cursor: pointer;
-  z-index: 3;
+}
+
+.picker-option-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+  max-height: 190px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.picker-opt-btn {
+  height: 32px;
+  padding: 0 4px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.picker-opt-btn.active {
+  border-color: #ffb347;
+  background: linear-gradient(135deg, rgba(255, 122, 24, 0.34) 0%, rgba(255, 210, 125, 0.18) 100%);
+  color: var(--gold-soft);
 }
 
 .micro-label {
@@ -331,13 +387,12 @@ html, body {
   font-weight: 900;
   cursor: pointer;
   box-shadow: 0 4px 16px var(--og-glow);
-  position: relative;
-  z-index: 2;
 }
 
 .cta-orange-gold:active,
 .util-btn:active,
-.rank-cell:active {
+.rank-cell:active,
+.select-btn-box:active {
   transform: scale(0.98);
 }
 
@@ -400,8 +455,6 @@ html, body {
   border: 1px solid rgba(255, 255, 255, 0.06);
   cursor: pointer;
   min-width: 0;
-  position: relative;
-  z-index: 2;
 }
 
 .rank-cell.top1 {
@@ -469,8 +522,6 @@ html, body {
   font-size: 11.5px;
   font-weight: 800;
   cursor: pointer;
-  position: relative;
-  z-index: 2;
 }
 
 .util-btn.primary {

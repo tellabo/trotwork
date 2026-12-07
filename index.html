@@ -26,14 +26,22 @@
 
       <!-- 내 응원 스타 선택 & 걸음 현황 + 만보기 컨트롤 -->
       <section class="glass-panel hero-panel" aria-label="내 응원 스타 걸음 현황">
-        <!-- 심플 & 고대비 가수 선택 셀렉트 버튼 -->
+        <!-- 심플 & 고대비 가수 선택 버튼 (커스텀 리스트 + 네이티브 셀렉트 이중 보장) -->
         <div class="picker-bar">
           <span class="picker-label">응원 가수</span>
-          <div class="select-btn-box">
+          <button type="button" id="star-picker-trigger" class="select-btn-box" aria-expanded="false" aria-controls="star-picker-popover">
             <span id="select-display-text" class="select-display-text">임영웅</span>
             <span class="select-arrow">▼</span>
-            <select id="star-select" class="native-select-overlay" aria-label="응원 남자 가수 선택"></select>
+          </button>
+        </div>
+
+        <!-- 모바일/PC 어디서든 확실히 열리는 가수 목록 팝오버 -->
+        <div id="star-picker-popover" class="picker-popover hidden" role="listbox" aria-label="남자 트로트 가수 목록">
+          <div class="picker-popover-head">
+            <span>응원 가수 선택 (20명)</span>
+            <button type="button" id="close-picker-btn" class="picker-close-btn">닫기</button>
           </div>
+          <div id="star-picker-list" class="picker-option-grid"></div>
         </div>
 
         <div class="my-star-header">

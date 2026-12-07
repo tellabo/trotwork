@@ -1,9 +1,13 @@
 (() => {
-  const STATE_KEY = "trotwork_v11_user_cache";
+  const STATE_KEY = "trotwork_v12_user_cache";
   const FIXED_STAR_KEY = "trotwork_fixed_star_id";
 
-  const starSelectEl = document.getElementById("star-select");
+  const starPickerTriggerEl = document.getElementById("star-picker-trigger");
+  const starPickerPopoverEl = document.getElementById("star-picker-popover");
+  const starPickerListEl = document.getElementById("star-picker-list");
+  const closePickerBtnEl = document.getElementById("close-picker-btn");
   const selectDisplayTextEl = document.getElementById("select-display-text");
+
   const leaderStarNameEl = document.getElementById("leader-star-name");
   const leaderStarStepsEl = document.getElementById("leader-star-steps");
 
@@ -153,6 +157,7 @@
   let prevMag = null;
   let simTimerId = null;
   let sensorDetected = false;
+  let pickerOpen = false;
 
   function formatNumber(num) {
     return Number(num || 0).toLocaleString("ko-KR");
@@ -209,17 +214,29 @@
     return { today, week, month, total };
   }
 
-  function populateSelectOptions() {
-    starSelectEl.innerHTML = "";
+  function renderPickerOptions() {
+    starPickerListEl.innerHTML = "";
     TROT_SINGERS.forEach((s) => {
-      const opt = document.createElement("option");
-      opt.value = s.id;
-      opt.textContent = s.name;
-      if (s.id === state.selectedStarId) {
-        opt.selected = true;
-      }
-      starSelectEl.appendChild(opt);
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `picker-opt-btn ${s.id === state.selectedStarId ? "active" : ""}`;
+      btn.textContent = s.name;
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        selectStar(s.id);
+        setPickerOpen(false);
+      });
+      starPickerListEl.appendChild(btn);
     });
+  }
+
+  function setPickerOpen(nextOpen) {
+    pickerOpen = Boolean(nextOpen);
+    starPickerPopoverEl.classList.toggle("hidden", !pickerOpen);
+    starPickerTriggerEl.setAttribute("aria-expanded", String(pickerOpen));
+    if (pickerOpen) {
+      renderPickerOptions();
+    }
   }
 
   function renderAll() {
@@ -236,24 +253,25 @@
     leaderStarNameEl.textContent = hasAnySteps ? leader.name : "-";
     leaderStarStepsEl.textContent = formatNumber(hasAnySteps ? leader.totalSteps : 0);
 
-    starSelectEl.value = currentStar.id;
     selectDisplayTextEl.textContent = currentStar.name;
     currentStarRankTextEl.textContent = `${currentRank}위`;
     currentStarNameEl.textContent = currentStar.name;
     starTotalStepsEl.textContent = formatNumber(currentStar.totalSteps);
 
-    // 선택한 가수에 저장된 내 걸음 4단 표시
     myTodayStepsEl.textContent = formatNumber(selectedMyEntry.today);
     myWeekStepsEl.textContent = formatNumber(selectedMyEntry.week);
     myMonthStepsEl.textContent = formatNumber(selectedMyEntry.month);
     myTotalStepsEl.textContent = formatNumber(selectedMyEntry.total);
 
-    // 전체 팬덤 합산 4단 표시
     fandomTodayStepsEl.textContent = formatNumber(fandom.today);
     fandomWeekStepsEl.textContent = formatNumber(fandom.week);
     fandomMonthStepsEl.textContent = formatNumber(fandom.month);
     fandomTotalStepsEl.textContent = formatNumber(fandom.total);
     allFandomStepsEl.textContent = `팬덤 총 ${formatNumber(fandom.total)}보`;
+
+    if (pickerOpen) {
+      renderPickerOptions();
+    }
 
     rankingListEl.innerHTML = "";
     ranked.slice(0, 10).forEach((star, idx) => {
@@ -317,24 +335,7 @@
     }
   }
 
-  async function togglePedometer() {
-    if (isWalking) {
-      isWalking = false;
-      window.removeEventListener("devicemotion", handleDeviceMotion);
-      stopSimulationTimer();
-      toggleSensorBtn.classList.remove("active-walking");
-      sensorBtnTextEl.textContent = "만보기 시작";
-      sensorStatusMsgEl.textContent = "일시정지";
-      showToast("만보기 측정 정지");
-      return;
-    }
-
-    if (typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function") {
-      try {
-        await DeviceMotionEvent.requestPermission();
-      } catch (_) {}
-    }
-
+  function startPedometerSession() {
     isWalking = true;
     prevMag = null;
     sensorDetected = false;
@@ -354,6 +355,32 @@
     }, 1000);
   }
 
+  function stopPedometerSession() {
+    isWalking = false;
+    window.removeEventListener("devicemotion", handleDeviceMotion);
+    stopSimulationTimer();
+    toggleSensorBtn.classList.remove("active-walking");
+    sensorBtnTextEl.textContent = "만보기 시작";
+    sensorStatusMsgEl.textContent = "일시정지";
+    showToast("만보기 측정 정지");
+  }
+
+  function togglePedometer() {
+    if (isWalking) {
+      stopPedometerSession();
+      return;
+    }
+
+    if (typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function") {
+      DeviceMotionEvent.requestPermission()
+        .then(() => startPedometerSession())
+        .catch(() => startPedometerSession());
+      return;
+    }
+
+    startPedometerSession();
+  }
+
   function showToast(msg) {
     toastEl.textContent = msg;
     toastEl.classList.remove("hidden");
@@ -363,11 +390,27 @@
     }, 2000);
   }
 
-  starSelectEl.addEventListener("change", (e) => {
-    selectStar(e.target.value);
+  starPickerTriggerEl.addEventListener("click", (e) => {
+    e.stopPropagation();
+    setPickerOpen(!pickerOpen);
   });
 
-  toggleSensorBtn.addEventListener("click", togglePedometer);
+  closePickerBtnEl.addEventListener("click", (e) => {
+    e.stopPropagation();
+    setPickerOpen(false);
+  });
+
+  document.addEventListener("click", (e) => {
+    if (!pickerOpen) return;
+    if (!starPickerPopoverEl.contains(e.target) && !starPickerTriggerEl.contains(e.target)) {
+      setPickerOpen(false);
+    }
+  });
+
+  toggleSensorBtn.addEventListener("click", (e) => {
+    e.preventDefault();
+    togglePedometer();
+  });
 
   shareWalkBtn.addEventListener("click", async () => {
     const ranked = getRankedSingers();
@@ -422,6 +465,5 @@ ${lines.join(",
     showToast("가수별 내 캐시 걸음 0 초기화");
   });
 
-  populateSelectOptions();
   renderAll();
 })();
