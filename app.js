@@ -1,17 +1,17 @@
 (() => {
-  const STATE_KEY = "trotwork_v33_user_cache";
+  const STATE_KEY = "trotwork_v34_user_cache";
   const FIXED_STAR_KEY = "trotwork_fixed_star_id";
   const CLIENT_ID_KEY = "trotwork_client_uid";
   const SHARE_URL = "https://tellabo.github.io/trotwork/";
   const DB_JSON_URL = "./db.json";
   const FIREBASE_DB_URL = "https://trotwork-22604-default-rtdb.asia-southeast1.firebasedatabase.app";
-  const APP_VERSION = "v33";
+  const APP_VERSION = "v34";
   const DEFAULT_BASE_JOINED_FANS = 0;
-  const SHARED_POLL_INTERVAL_MS = 1200;
-  const SYNC_FLUSH_INTERVAL_MS = 250;
+  const SHARED_POLL_INTERVAL_MS = 1000;
+  const SYNC_FLUSH_INTERVAL_MS = 200;
 
-  // 보행 측정 기본 설정 (기종별 프로파일로 감도/보정 배율 적용)
-  const CALIBRATION_MS = 450;
+  // 보행 측정 기본 설정 (아이폰 감도를 갤럭시 감도 수준으로 정렬)
+  const CALIBRATION_MS = 550;
   const CALIBRATION_MIN_SAMPLES = 3;
   const STEP_RETURN_RATIO = 0.48;
   const STEP_WINDOW_MS = 2400;
@@ -19,13 +19,13 @@
   const DEVICE_PROFILES = {
     ios: {
       platform: "ios",
-      linearThreshold: 1.55,
-      gravityThreshold: 1.95,
-      minIntervalMs: 250,
-      requiredConsecutiveSteps: 1,
+      linearThreshold: 3.15,
+      gravityThreshold: 3.85,
+      minIntervalMs: 320,
+      requiredConsecutiveSteps: 2,
       stepMultiplier: 1.0,
-      calibrationMs: 300,
-      baselineAlpha: 0.92
+      calibrationMs: 550,
+      baselineAlpha: 0.94
     },
     android: {
       platform: "android",
@@ -39,13 +39,13 @@
     },
     default: {
       platform: "default",
-      linearThreshold: 2.55,
-      gravityThreshold: 3.15,
-      minIntervalMs: 290,
+      linearThreshold: 3.15,
+      gravityThreshold: 3.85,
+      minIntervalMs: 320,
       requiredConsecutiveSteps: 2,
       stepMultiplier: 1.0,
-      calibrationMs: 450,
-      baselineAlpha: 0.93
+      calibrationMs: 550,
+      baselineAlpha: 0.94
     }
   };
 
@@ -151,7 +151,6 @@
     };
   }
 
-  // Firebase에 저장된 공용 걸음수 정규화 (dayKey/weekKey/monthKey 누락 또는 구버전 키 호환)
   function normalizeSharedEntry(rawEntry, keys) {
     if (!rawEntry || typeof rawEntry !== "object") return createEmptySingerEntry(keys);
     const hasDayKey = typeof rawEntry.dayKey === "string" && rawEntry.dayKey.length > 0;
@@ -173,7 +172,6 @@
     };
   }
 
-  // 내 기기 로컬 캐시 정규화
   function normalizeLocalEntry(rawEntry, keys) {
     if (!rawEntry || typeof rawEntry !== "object") return createEmptySingerEntry(keys);
     const today = !rawEntry.dayKey || rawEntry.dayKey === keys.dayKey ? Number(rawEntry.today || 0) : 0;
@@ -252,8 +250,17 @@
   }
 
   function applyFirebaseSnapshotData(data) {
-    if (!data || typeof data !== "object") return;
     const keys = getDateKeys();
+
+    if (!data || typeof data !== "object") {
+      memoryStore.firebaseSingersMap = {};
+      memoryStore.firebaseVisitorsMap = memoryStore.clientId
+        ? { [memoryStore.clientId]: { updatedAt: Date.now() } }
+        : {};
+      memoryStore.firebaseVisitorsCount = Object.keys(memoryStore.firebaseVisitorsMap).length;
+      renderAll();
+      return;
+    }
 
     if (data.visitors && typeof data.visitors === "object") {
       memoryStore.firebaseVisitorsMap = {
@@ -262,6 +269,11 @@
           ? { [memoryStore.clientId]: { ...(data.visitors[memoryStore.clientId] || {}), updatedAt: Date.now() } }
           : {})
       };
+      memoryStore.firebaseVisitorsCount = Object.keys(memoryStore.firebaseVisitorsMap).length;
+    } else {
+      memoryStore.firebaseVisitorsMap = memoryStore.clientId
+        ? { [memoryStore.clientId]: { updatedAt: Date.now() } }
+        : {};
       memoryStore.firebaseVisitorsCount = Object.keys(memoryStore.firebaseVisitorsMap).length;
     }
 
@@ -276,6 +288,8 @@
         nextMap[starId] = normalizeSharedEntry(rawStar, keys);
       });
       memoryStore.firebaseSingersMap = nextMap;
+    } else {
+      memoryStore.firebaseSingersMap = {};
     }
 
     renderAll();
@@ -290,8 +304,10 @@
         applyFirebaseSnapshotData(value);
       } else {
         memoryStore.firebaseSingersMap = {};
-        memoryStore.firebaseVisitorsMap = {};
-        memoryStore.firebaseVisitorsCount = 0;
+        memoryStore.firebaseVisitorsMap = memoryStore.clientId
+          ? { [memoryStore.clientId]: { updatedAt: Date.now() } }
+          : {};
+        memoryStore.firebaseVisitorsCount = Object.keys(memoryStore.firebaseVisitorsMap).length;
         renderAll();
       }
       return;
@@ -336,6 +352,9 @@
     } else if (parts[0] === "visitors") {
       if (parts.length === 1) {
         memoryStore.firebaseVisitorsMap = value && typeof value === "object" ? value : {};
+        if (memoryStore.clientId && !memoryStore.firebaseVisitorsMap[memoryStore.clientId]) {
+          memoryStore.firebaseVisitorsMap[memoryStore.clientId] = { updatedAt: Date.now() };
+        }
         memoryStore.firebaseVisitorsCount = Object.keys(memoryStore.firebaseVisitorsMap).length;
         renderAll();
       } else {
@@ -463,7 +482,7 @@
 
         memoryStore.firebaseSingersMap[starId] = nextEntry;
       }
-      renderAll();
+      await loadFirebaseRealtimeSnapshot();
     } catch (_) {
       entries.forEach(([starId, deltaRaw]) => {
         const currentQueued = Number(memoryStore.pendingDeltaByStar[starId] || 0);
@@ -488,7 +507,6 @@
       const res = await fetch(`${root}.json?t=${Date.now()}`, { cache: "no-store" });
       if (!res.ok) return;
       const data = await res.json();
-      if (!data || typeof data !== "object") return;
       applyFirebaseSnapshotData(data);
     } catch (_) {}
   }
@@ -626,7 +644,6 @@
   }
 
   function addStepsToSelectedStar(rawCount) {
-    // 수동으로 만보기를 시작한 활성 상태에서만 걸음을 적립 (자동 적립 원천 차단)
     if (isWalking !== true || rawCount <= 0) return;
     syncAllSingerPeriods();
 
@@ -744,6 +761,7 @@
     return cell;
   }
 
+  // 공용 DB(Firebase) 기준으로 순위/팬덤/스타총누적/내걸음을 단일 진실 공급원으로 정렬·표시
   function renderAll() {
     const ranked = getRankedSingers();
     const fandom = getFandomTotals();
@@ -753,7 +771,7 @@
     const currentStar = currentIdx >= 0 ? ranked[currentIdx] : leader;
     const hasAnySteps = fandom.total > 0;
     const currentRank = hasAnySteps && currentIdx >= 0 ? currentIdx + 1 : 0;
-    const selectedMyEntry = getSingerEntry(state.selectedStarId);
+    const sharedCurrent = getSharedBase(state.selectedStarId);
 
     if (appVersionBadgeEl) {
       appVersionBadgeEl.textContent = APP_VERSION;
@@ -772,10 +790,10 @@
     if (currentStarNameEl) currentStarNameEl.textContent = currentStar.name;
     if (starTotalStepsEl) starTotalStepsEl.textContent = formatNumber(currentStar.totalSteps);
 
-    if (myTodayStepsEl) myTodayStepsEl.textContent = formatNumber(selectedMyEntry.today);
-    if (myWeekStepsEl) myWeekStepsEl.textContent = formatNumber(selectedMyEntry.week);
-    if (myMonthStepsEl) myMonthStepsEl.textContent = formatNumber(selectedMyEntry.month);
-    if (myTotalStepsEl) myTotalStepsEl.textContent = formatNumber(selectedMyEntry.total);
+    if (myTodayStepsEl) myTodayStepsEl.textContent = formatNumber(sharedCurrent.today);
+    if (myWeekStepsEl) myWeekStepsEl.textContent = formatNumber(sharedCurrent.week);
+    if (myMonthStepsEl) myMonthStepsEl.textContent = formatNumber(sharedCurrent.month);
+    if (myTotalStepsEl) myTotalStepsEl.textContent = formatNumber(sharedCurrent.total);
 
     if (fandomTodayStepsEl) fandomTodayStepsEl.textContent = formatNumber(fandom.today);
     if (fandomWeekStepsEl) fandomWeekStepsEl.textContent = formatNumber(fandom.week);
@@ -809,9 +827,9 @@
     saveState();
     renderAll();
     const star = singersList.find((s) => s.id === starId);
-    const entry = getSingerEntry(starId);
+    const shared = getSharedBase(starId);
     if (star) {
-      showToast(`${star.name} · 내 걸음 ${formatNumber(entry.today)}보`);
+      showToast(`${star.name} · 오늘 ${formatNumber(shared.today)}보`);
     }
   }
 
@@ -865,12 +883,12 @@
     }
 
     const diff = Math.abs(signal.rawMag - baselineMag);
-    const alpha = Number(deviceProfile.baselineAlpha || 0.93);
+    const alpha = Number(deviceProfile.baselineAlpha || 0.94);
     if (diff < signal.threshold * 0.5) {
       baselineMag = baselineMag * alpha + signal.rawMag * (1 - alpha);
     }
 
-    const minInterval = Number(deviceProfile.minIntervalMs || 290);
+    const minInterval = Number(deviceProfile.minIntervalMs || 320);
     const reqSteps = Number(deviceProfile.requiredConsecutiveSteps || 2);
 
     if (!awaitingPeakReturn) {
@@ -913,7 +931,7 @@
     memoryStore.fractionalRemainder = 0;
     syncWalkingBlinkState();
     if (sensorBtnTextEl) sensorBtnTextEl.textContent = "걷는 중 (정지)";
-    showToast(`만보기 시작 (${activePlatform.toUpperCase()} 보정 적용)`);
+    showToast("만보기 시작 (갤럭시 기준 감도 적용)");
 
     try {
       window.addEventListener("devicemotion", handleDeviceMotion);
