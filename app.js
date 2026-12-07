@@ -1,5 +1,5 @@
 (() => {
-  const STATE_KEY = "trotwork_v18_user_cache";
+  const STATE_KEY = "trotwork_v20_user_cache";
   const FIXED_STAR_KEY = "trotwork_fixed_star_id";
   const SHARE_URL = "https://tellabo.github.io/trotwork/";
 
@@ -55,7 +55,6 @@
 
   const toggleSensorBtn = document.getElementById("toggle-sensor-btn");
   const sensorBtnTextEl = document.getElementById("sensor-btn-text");
-  const sensorStatusMsgEl = document.getElementById("sensor-status-msg");
 
   const rankingListEl = document.getElementById("ranking-list");
   const shareWalkBtn = document.getElementById("share-walk-btn");
@@ -197,10 +196,8 @@
 
   let isWalking = false;
   let lastStepTimestamp = 0;
-  let prevMag = null;
-  let simTimerId = null;
-  let stepPulseTimerId = null;
-  let sensorDetected = false;
+  let prevLinearMag = null;
+  let prevGravityMag = null;
   let pickerOpen = false;
 
   function formatNumber(num) {
@@ -208,7 +205,7 @@
   }
 
   function addStepsToSelectedStar(count) {
-    if (count <= 0) return;
+    if (!isWalking || count <= 0) return;
     syncAllSingerPeriods();
 
     const entry = getSingerEntry(state.selectedStarId);
@@ -375,36 +372,42 @@
 
   function handleDeviceMotion(event) {
     if (!isWalking) return;
-    const acc = event.accelerationIncludingGravity || event.acceleration;
-    if (!acc) return;
 
-    const x = Number(acc.x || 0);
-    const y = Number(acc.y || 0);
-    const z = Number(acc.z || 0);
-    if (x !== 0 || y !== 0 || z !== 0) {
-      sensorDetected = true;
-    }
-    const mag = Math.sqrt(x * x + y * y + z * z);
+    const now = Date.now();
+    if (now - lastStepTimestamp < 320) return;
 
-    if (prevMag !== null) {
-      const delta = Math.abs(mag - prevMag);
-      const now = Date.now();
-      if (delta > 1.8 && now - lastStepTimestamp > 280) {
-        lastStepTimestamp = now;
-        addStepsToSelectedStar(1);
+    const lin = event.acceleration;
+    const grav = event.accelerationIncludingGravity;
+    let stepDetected = false;
+
+    if (
+      lin &&
+      (lin.x !== null || lin.y !== null || lin.z !== null)
+    ) {
+      const lx = Number(lin.x || 0);
+      const ly = Number(lin.y || 0);
+      const lz = Number(lin.z || 0);
+      const linMag = Math.sqrt(lx * lx + ly * ly + lz * lz);
+      if (prevLinearMag !== null && Math.abs(linMag - prevLinearMag) > 2.2) {
+        stepDetected = true;
       }
+      prevLinearMag = linMag;
     }
-    prevMag = mag;
-  }
 
-  function stopSimulationTimer() {
-    if (simTimerId) {
-      clearInterval(simTimerId);
-      simTimerId = null;
+    if (!stepDetected && grav && (grav.x !== null || grav.y !== null || grav.z !== null)) {
+      const gx = Number(grav.x || 0);
+      const gy = Number(grav.y || 0);
+      const gz = Number(grav.z || 0);
+      const gravMag = Math.sqrt(gx * gx + gy * gy + gz * gz);
+      if (prevGravityMag !== null && Math.abs(gravMag - prevGravityMag) > 2.6) {
+        stepDetected = true;
+      }
+      prevGravityMag = gravMag;
     }
-    if (stepPulseTimerId) {
-      clearInterval(stepPulseTimerId);
-      stepPulseTimerId = null;
+
+    if (stepDetected) {
+      lastStepTimestamp = now;
+      addStepsToSelectedStar(1);
     }
   }
 
@@ -418,28 +421,17 @@
   }
 
   function startPedometerSession() {
-    stopSimulationTimer();
     isWalking = true;
-    prevMag = null;
-    sensorDetected = false;
-    lastStepTimestamp = Date.now();
+    prevLinearMag = null;
+    prevGravityMag = null;
+    lastStepTimestamp = 0;
     syncWalkingBlinkState();
     if (sensorBtnTextEl) sensorBtnTextEl.textContent = "걷는 중 (정지)";
-    if (sensorStatusMsgEl) sensorStatusMsgEl.textContent = "걷는 중";
-    showToast("만보기 측정 시작");
-
-    addStepsToSelectedStar(1);
+    showToast("만보기 측정 시작 · 걸을 때 카운트됩니다");
 
     try {
       window.addEventListener("devicemotion", handleDeviceMotion);
     } catch (_) {}
-
-    simTimerId = setInterval(() => {
-      if (!isWalking) return;
-      if (!sensorDetected || Date.now() - lastStepTimestamp > 1400) {
-        addStepsToSelectedStar(2);
-      }
-    }, 1000);
   }
 
   function stopPedometerSession() {
@@ -447,10 +439,8 @@
     try {
       window.removeEventListener("devicemotion", handleDeviceMotion);
     } catch (_) {}
-    stopSimulationTimer();
     syncWalkingBlinkState();
     if (sensorBtnTextEl) sensorBtnTextEl.textContent = "만보기 시작";
-    if (sensorStatusMsgEl) sensorStatusMsgEl.textContent = "일시정지";
     showToast("만보기 측정 정지");
   }
 
@@ -465,8 +455,16 @@
       typeof window.DeviceMotionEvent.requestPermission === "function"
     ) {
       window.DeviceMotionEvent.requestPermission()
-        .then(() => startPedometerSession())
-        .catch(() => startPedometerSession());
+        .then((perm) => {
+          if (perm === "granted") {
+            startPedometerSession();
+          } else {
+            showToast("모션 센서 권한이 필요합니다");
+          }
+        })
+        .catch(() => {
+          showToast("모션 센서 권한을 확인해 주세요");
+        });
       return;
     }
 
