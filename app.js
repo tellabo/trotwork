@@ -1,6 +1,7 @@
 (() => {
-  const STATE_KEY = "trotwork_v15_user_cache";
+  const STATE_KEY = "trotwork_v16_user_cache";
   const FIXED_STAR_KEY = "trotwork_fixed_star_id";
+  const SHARE_URL = "https://tellabo.github.io/trotwork/";
 
   const singersList =
     typeof TROT_SINGERS !== "undefined" && Array.isArray(TROT_SINGERS) && TROT_SINGERS.length > 0
@@ -427,14 +428,12 @@
     if (sensorStatusMsgEl) sensorStatusMsgEl.textContent = "걷는 중";
     showToast("만보기 측정 시작");
 
-    // 1보 즉시 반영하여 작동 여부를 바로 체감할 수 있도록 처리
     addStepsToSelectedStar(1);
 
     try {
       window.addEventListener("devicemotion", handleDeviceMotion);
     } catch (_) {}
 
-    // 센서 미지원/데스크톱 환경 및 백그라운드에서도 걸음 수가 끊기지 않고 누적되도록 보장
     simTimerId = setInterval(() => {
       if (!isWalking) return;
       if (!sensorDetected || Date.now() - lastStepTimestamp > 1400) {
@@ -484,6 +483,24 @@
     }, 2000);
   }
 
+  function copyShareUrlFallback(text) {
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      const ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      return Boolean(ok);
+    } catch (_) {
+      return false;
+    }
+  }
+
   if (starSelectEl) {
     starSelectEl.addEventListener("change", (e) => {
       selectStar(e.target.value);
@@ -518,39 +535,19 @@
   }
 
   if (shareWalkBtn) {
-    shareWalkBtn.addEventListener("click", async () => {
-      const ranked = getRankedSingers();
-      const fandom = getFandomTotals();
-      const idx = ranked.findIndex((s) => s.id === state.selectedStarId);
-      const star = idx >= 0 ? ranked[idx] : ranked[0];
-      const rank = fandom.total > 0 && idx >= 0 ? idx + 1 : 0;
-      const myEntry = getSingerEntry(state.selectedStarId);
-
-      const shareTitle = "트로트워크";
-      const shareText = [
-        `트로트워크 · ${star.name} (${rank}위 · 스타 총 ${formatNumber(star.totalSteps)}보)`,
-        `${star.name} 내 걸음 - 오늘 ${formatNumber(myEntry.today)} · 이번주 ${formatNumber(myEntry.week)} · 이번달 ${formatNumber(myEntry.month)} · 누적 ${formatNumber(myEntry.total)}`
-      ].join("\n");
-      const shareUrl = window.location.href;
-
-      if (typeof navigator.share === "function") {
+    shareWalkBtn.addEventListener("click", async (e) => {
+      e.preventDefault();
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
         try {
-          await navigator.share({
-            title: shareTitle,
-            text: shareText,
-            url: shareUrl
-          });
+          await navigator.clipboard.writeText(SHARE_URL);
+          showToast(`${SHARE_URL} 복사됨`);
           return;
-        } catch (err) {
-          if (err && err.name === "AbortError") return;
-        }
+        } catch (_) {}
       }
-
-      try {
-        await navigator.clipboard.writeText(`${shareText}\n${shareUrl}`);
-        showToast("트로트워크 공유 내용이 복사되었습니다");
-      } catch (_) {
-        showToast("공유를 지원하지 않는 환경입니다");
+      if (copyShareUrlFallback(SHARE_URL)) {
+        showToast(`${SHARE_URL} 복사됨`);
+      } else {
+        showToast(SHARE_URL);
       }
     });
   }

@@ -11,6 +11,7 @@
 
   /* GTA6 Vice Sunset Orange-Gold */
   --og-gradient: linear-gradient(135deg, #ff7a18 0%, #ffb347 52%, #ffd97d 100%);
+  --og-sub-gradient: linear-gradient(135deg, rgba(255, 122, 24, 0.24) 0%, rgba(255, 179, 71, 0.16) 52%, rgba(255, 217, 125, 0.12) 100%);
   --og-glow: rgba(255, 138, 36, 0.34);
   --orange-core: #ff8a24;
   --gold-soft: #ffd27d;
@@ -376,7 +377,7 @@ html, body {
   color: var(--gold-soft);
 }
 
-/* 만보기 시작 버튼 */
+/* 만보기 시작 버튼 (메인 CTA) */
 .action-row {
   display: flex;
   align-items: center;
@@ -523,21 +524,28 @@ html, body {
   flex-shrink: 0;
 }
 
-/* 하단 단일 공유 버튼 */
+/* 하단 트로트워크 공유하기 버튼: 만보기 시작과 같은 오렌지-골드 계열이되 채도·명도·글로우를 낮춘 절제형 */
 .bottom-utils {
   display: flex;
   width: 100%;
 }
 
-.util-btn.share-single {
+.util-btn.share-sub-cta {
   width: 100%;
-  height: 38px;
+  height: 36px;
   border-radius: 10px;
-  font-size: 12.5px;
-  font-weight: 900;
+  border: 1px solid rgba(255, 168, 52, 0.34);
+  background: var(--og-sub-gradient);
+  color: #e6c484;
+  font-size: 12px;
+  font-weight: 800;
   cursor: pointer;
-  border: 1px solid var(--border-gold);
-  background: rgba(255, 138, 36, 0.18);
+  box-shadow: none;
+  user-select: none;
+}
+
+.util-btn.share-sub-cta:hover {
+  border-color: rgba(255, 168, 52, 0.5);
   color: var(--gold-soft);
 }
 
