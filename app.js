@@ -1,7 +1,13 @@
 (() => {
-  const STATE_KEY = "trotwork_v20_user_cache";
+  const STATE_KEY = "trotwork_v21_user_cache";
   const FIXED_STAR_KEY = "trotwork_fixed_star_id";
   const SHARE_URL = "https://tellabo.github.io/trotwork/";
+
+  // 엄격한 보행/흔들기 판정 상수 (미세 진동·터치 노이즈 차단)
+  const STEP_MIN_INTERVAL_MS = 420;
+  const LINEAR_STEP_THRESHOLD = 5.4;
+  const GRAVITY_STEP_THRESHOLD = 6.2;
+  const STEP_RETURN_RATIO = 0.45;
 
   const singersList =
     typeof TROT_SINGERS !== "undefined" && Array.isArray(TROT_SINGERS) && TROT_SINGERS.length > 0
@@ -196,8 +202,10 @@
 
   let isWalking = false;
   let lastStepTimestamp = 0;
-  let prevLinearMag = null;
-  let prevGravityMag = null;
+  let sessionStartTimestamp = 0;
+  let linearBaseline = null;
+  let gravityBaseline = null;
+  let awaitingPeakReturn = false;
   let pickerOpen = false;
 
   function formatNumber(num) {
@@ -301,6 +309,16 @@
     }
   }
 
+  function getOrderedTop10ForGrid(ranked) {
+    const top10 = ranked.slice(0, 10);
+    const ordered = [];
+    for (let row = 0; row < 5; row++) {
+      if (top10[row]) ordered.push({ star: top10[row], rankIndex: row });
+      if (top10[row + 5]) ordered.push({ star: top10[row + 5], rankIndex: row + 5 });
+    }
+    return ordered;
+  }
+
   function renderAll() {
     const ranked = getRankedSingers();
     const fandom = getFandomTotals();
@@ -339,8 +357,9 @@
 
     if (rankingListEl) {
       rankingListEl.innerHTML = "";
-      ranked.slice(0, 10).forEach((star, idx) => {
-        const displayRank = hasAnySteps ? idx + 1 : 0;
+      const gridItems = getOrderedTop10ForGrid(ranked);
+      gridItems.forEach(({ star, rankIndex }) => {
+        const displayRank = hasAnySteps ? rankIndex + 1 : 0;
         const isSelected = star.id === state.selectedStarId;
 
         const cell = document.createElement("div");
@@ -374,40 +393,52 @@
     if (!isWalking) return;
 
     const now = Date.now();
-    if (now - lastStepTimestamp < 320) return;
+    // 버튼 클릭 직후 500ms 동안 터치/버튼 반동으로 인한 오작동 방지
+    if (now - sessionStartTimestamp < 500) return;
 
     const lin = event.acceleration;
     const grav = event.accelerationIncludingGravity;
-    let stepDetected = false;
 
-    if (
-      lin &&
-      (lin.x !== null || lin.y !== null || lin.z !== null)
-    ) {
+    let mag = null;
+    let threshold = LINEAR_STEP_THRESHOLD;
+
+    if (lin && (lin.x !== null || lin.y !== null || lin.z !== null)) {
       const lx = Number(lin.x || 0);
       const ly = Number(lin.y || 0);
       const lz = Number(lin.z || 0);
-      const linMag = Math.sqrt(lx * lx + ly * ly + lz * lz);
-      if (prevLinearMag !== null && Math.abs(linMag - prevLinearMag) > 2.2) {
-        stepDetected = true;
+      mag = Math.sqrt(lx * lx + ly * ly + lz * lz);
+      if (linearBaseline === null) {
+        linearBaseline = mag;
+        return;
       }
-      prevLinearMag = linMag;
-    }
-
-    if (!stepDetected && grav && (grav.x !== null || grav.y !== null || grav.z !== null)) {
+      linearBaseline = linearBaseline * 0.85 + mag * 0.15;
+      mag = Math.abs(mag - linearBaseline);
+      threshold = LINEAR_STEP_THRESHOLD;
+    } else if (grav && (grav.x !== null || grav.y !== null || grav.z !== null)) {
       const gx = Number(grav.x || 0);
       const gy = Number(grav.y || 0);
       const gz = Number(grav.z || 0);
-      const gravMag = Math.sqrt(gx * gx + gy * gy + gz * gz);
-      if (prevGravityMag !== null && Math.abs(gravMag - prevGravityMag) > 2.6) {
-        stepDetected = true;
+      const rawGrav = Math.sqrt(gx * gx + gy * gy + gz * gz);
+      if (gravityBaseline === null) {
+        gravityBaseline = rawGrav;
+        return;
       }
-      prevGravityMag = gravMag;
+      gravityBaseline = gravityBaseline * 0.85 + rawGrav * 0.15;
+      mag = Math.abs(rawGrav - gravityBaseline);
+      threshold = GRAVITY_STEP_THRESHOLD;
     }
 
-    if (stepDetected) {
-      lastStepTimestamp = now;
-      addStepsToSelectedStar(1);
+    if (mag === null) return;
+
+    // 한 걸음 피크가 올라간 뒤 기준선 아래로 내려와야 다음 걸음을 인정
+    if (!awaitingPeakReturn) {
+      if (mag >= threshold && now - lastStepTimestamp >= STEP_MIN_INTERVAL_MS) {
+        awaitingPeakReturn = true;
+        lastStepTimestamp = now;
+        addStepsToSelectedStar(1);
+      }
+    } else if (mag <= threshold * STEP_RETURN_RATIO) {
+      awaitingPeakReturn = false;
     }
   }
 
@@ -421,10 +452,13 @@
   }
 
   function startPedometerSession() {
+    const now = Date.now();
     isWalking = true;
-    prevLinearMag = null;
-    prevGravityMag = null;
+    sessionStartTimestamp = now;
     lastStepTimestamp = 0;
+    linearBaseline = null;
+    gravityBaseline = null;
+    awaitingPeakReturn = false;
     syncWalkingBlinkState();
     if (sensorBtnTextEl) sensorBtnTextEl.textContent = "걷는 중 (정지)";
     showToast("만보기 측정 시작 · 걸을 때 카운트됩니다");
@@ -436,6 +470,9 @@
 
   function stopPedometerSession() {
     isWalking = false;
+    awaitingPeakReturn = false;
+    linearBaseline = null;
+    gravityBaseline = null;
     try {
       window.removeEventListener("devicemotion", handleDeviceMotion);
     } catch (_) {}

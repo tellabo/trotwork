@@ -454,7 +454,7 @@ html, body {
   color: var(--text-sub);
 }
 
-/* 왼쪽 열 1~5위, 오른쪽 열 6~10위 2열 5행 그리드 */
+/* 좌측 열 위~아래 1~5위, 우측 열 위~아래 6~10위 2열 5행 그리드 */
 .top10-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
