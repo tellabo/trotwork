@@ -1,11 +1,11 @@
 (() => {
-  const STATE_KEY = "trotwork_v28_user_cache";
+  const STATE_KEY = "trotwork_v29_user_cache";
   const FIXED_STAR_KEY = "trotwork_fixed_star_id";
   const CLIENT_ID_KEY = "trotwork_client_uid";
   const SHARE_URL = "https://tellabo.github.io/trotwork/";
   const DB_JSON_URL = "./db.json";
-  const APP_VERSION = "v28";
-  const DEFAULT_BASE_JOINED_FANS = 1428;
+  const APP_VERSION = "v29";
+  const DEFAULT_BASE_JOINED_FANS = 0;
   const SHARED_POLL_INTERVAL_MS = 25000;
 
   // 정지 상태(isWalking === false)에서는 절대 카운트되지 않으며,
@@ -23,26 +23,26 @@
     typeof TROT_SINGERS !== "undefined" && Array.isArray(TROT_SINGERS) && TROT_SINGERS.length > 0
       ? TROT_SINGERS
       : [
-          { id: "lim-young-woong", name: "임영웅", githubBaseSteps: 1284000 },
-          { id: "kim-yong-bin", name: "김용빈", githubBaseSteps: 962000 },
-          { id: "lee-chan-won", name: "이찬원", githubBaseSteps: 1045000 },
-          { id: "park-seo-jin", name: "박서진", githubBaseSteps: 841000 },
-          { id: "young-tak", name: "영탁", githubBaseSteps: 895000 },
-          { id: "jang-min-ho", name: "장민호", githubBaseSteps: 798000 },
-          { id: "son-tae-jin", name: "손태진", githubBaseSteps: 654000 },
-          { id: "sung-ri", name: "성리", githubBaseSteps: 472000 },
-          { id: "park-ji-hyun", name: "박지현", githubBaseSteps: 715000 },
-          { id: "ahn-sung-hoon", name: "안성훈", githubBaseSteps: 589000 },
-          { id: "jeong-dong-won", name: "정동원", githubBaseSteps: 688000 },
-          { id: "kim-hee-jae", name: "김희재", githubBaseSteps: 532000 },
-          { id: "son-bin-ah", name: "손빈아", githubBaseSteps: 498000 },
-          { id: "jang-han-byul", name: "장한별", githubBaseSteps: 356000 },
-          { id: "kang-moon-kyung", name: "강문경", githubBaseSteps: 441000 },
-          { id: "song-min-jun", name: "송민준", githubBaseSteps: 412000 },
-          { id: "shin-seung-tae", name: "신승태", githubBaseSteps: 389000 },
-          { id: "choi-su-ho", name: "최수호", githubBaseSteps: 465000 },
-          { id: "cheon-rok-dam", name: "천록담", githubBaseSteps: 398000 },
-          { id: "jin-hae-sung", name: "진해성", githubBaseSteps: 554000 }
+          { id: "lim-young-woong", name: "임영웅", githubBaseSteps: 0 },
+          { id: "kim-yong-bin", name: "김용빈", githubBaseSteps: 0 },
+          { id: "lee-chan-won", name: "이찬원", githubBaseSteps: 0 },
+          { id: "park-seo-jin", name: "박서진", githubBaseSteps: 0 },
+          { id: "young-tak", name: "영탁", githubBaseSteps: 0 },
+          { id: "jang-min-ho", name: "장민호", githubBaseSteps: 0 },
+          { id: "son-tae-jin", name: "손태진", githubBaseSteps: 0 },
+          { id: "sung-ri", name: "성리", githubBaseSteps: 0 },
+          { id: "park-ji-hyun", name: "박지현", githubBaseSteps: 0 },
+          { id: "ahn-sung-hoon", name: "안성훈", githubBaseSteps: 0 },
+          { id: "jeong-dong-won", name: "정동원", githubBaseSteps: 0 },
+          { id: "kim-hee-jae", name: "김희재", githubBaseSteps: 0 },
+          { id: "son-bin-ah", name: "손빈아", githubBaseSteps: 0 },
+          { id: "jang-han-byul", name: "장한별", githubBaseSteps: 0 },
+          { id: "kang-moon-kyung", name: "강문경", githubBaseSteps: 0 },
+          { id: "song-min-jun", name: "송민준", githubBaseSteps: 0 },
+          { id: "shin-seung-tae", name: "신승태", githubBaseSteps: 0 },
+          { id: "choi-su-ho", name: "최수호", githubBaseSteps: 0 },
+          { id: "cheon-rok-dam", name: "천록담", githubBaseSteps: 0 },
+          { id: "jin-hae-sung", name: "진해성", githubBaseSteps: 0 }
         ];
 
   const brandPulseDotEl = document.getElementById("brand-pulse-dot");

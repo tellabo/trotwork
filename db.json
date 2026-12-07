@@ -1,168 +1,168 @@
 {
-  "version": "v28",
+  "version": "v29",
   "syncMode": "shared_base_plus_local_steps",
-  "updatedAt": "2026-12-07T20:16:00+09:00",
-  "baseJoinedFans": 1428,
+  "updatedAt": "2026-12-07T20:20:00+09:00",
+  "baseJoinedFans": 0,
   "singers": [
     {
       "id": "lim-young-woong",
       "name": "임영웅",
-      "baseToday": 12400,
-      "baseWeek": 68500,
-      "baseMonth": 245000,
-      "baseTotal": 1284000
+      "baseToday": 0,
+      "baseWeek": 0,
+      "baseMonth": 0,
+      "baseTotal": 0
     },
     {
       "id": "kim-yong-bin",
       "name": "김용빈",
-      "baseToday": 9800,
-      "baseWeek": 54200,
-      "baseMonth": 198000,
-      "baseTotal": 962000
+      "baseToday": 0,
+      "baseWeek": 0,
+      "baseMonth": 0,
+      "baseTotal": 0
     },
     {
       "id": "lee-chan-won",
       "name": "이찬원",
-      "baseToday": 10600,
-      "baseWeek": 59100,
-      "baseMonth": 212000,
-      "baseTotal": 1045000
+      "baseToday": 0,
+      "baseWeek": 0,
+      "baseMonth": 0,
+      "baseTotal": 0
     },
     {
       "id": "park-seo-jin",
       "name": "박서진",
-      "baseToday": 8900,
-      "baseWeek": 49800,
-      "baseMonth": 176000,
-      "baseTotal": 841000
+      "baseToday": 0,
+      "baseWeek": 0,
+      "baseMonth": 0,
+      "baseTotal": 0
     },
     {
       "id": "young-tak",
       "name": "영탁",
-      "baseToday": 9300,
-      "baseWeek": 52400,
-      "baseMonth": 184500,
-      "baseTotal": 895000
+      "baseToday": 0,
+      "baseWeek": 0,
+      "baseMonth": 0,
+      "baseTotal": 0
     },
     {
       "id": "jang-min-ho",
       "name": "장민호",
-      "baseToday": 8400,
-      "baseWeek": 46700,
-      "baseMonth": 165000,
-      "baseTotal": 798000
+      "baseToday": 0,
+      "baseWeek": 0,
+      "baseMonth": 0,
+      "baseTotal": 0
     },
     {
       "id": "son-tae-jin",
       "name": "손태진",
-      "baseToday": 7200,
-      "baseWeek": 39500,
-      "baseMonth": 141000,
-      "baseTotal": 654000
+      "baseToday": 0,
+      "baseWeek": 0,
+      "baseMonth": 0,
+      "baseTotal": 0
     },
     {
       "id": "sung-ri",
       "name": "성리",
-      "baseToday": 5400,
-      "baseWeek": 29800,
-      "baseMonth": 104000,
-      "baseTotal": 472000
+      "baseToday": 0,
+      "baseWeek": 0,
+      "baseMonth": 0,
+      "baseTotal": 0
     },
     {
       "id": "park-ji-hyun",
       "name": "박지현",
-      "baseToday": 7900,
-      "baseWeek": 43600,
-      "baseMonth": 152000,
-      "baseTotal": 715000
+      "baseToday": 0,
+      "baseWeek": 0,
+      "baseMonth": 0,
+      "baseTotal": 0
     },
     {
       "id": "ahn-sung-hoon",
       "name": "안성훈",
-      "baseToday": 6700,
-      "baseWeek": 36900,
-      "baseMonth": 129000,
-      "baseTotal": 589000
+      "baseToday": 0,
+      "baseWeek": 0,
+      "baseMonth": 0,
+      "baseTotal": 0
     },
     {
       "id": "jeong-dong-won",
       "name": "정동원",
-      "baseToday": 7600,
-      "baseWeek": 42100,
-      "baseMonth": 148500,
-      "baseTotal": 688000
+      "baseToday": 0,
+      "baseWeek": 0,
+      "baseMonth": 0,
+      "baseTotal": 0
     },
     {
       "id": "kim-hee-jae",
       "name": "김희재",
-      "baseToday": 6100,
-      "baseWeek": 33400,
-      "baseMonth": 118000,
-      "baseTotal": 532000
+      "baseToday": 0,
+      "baseWeek": 0,
+      "baseMonth": 0,
+      "baseTotal": 0
     },
     {
       "id": "son-bin-ah",
       "name": "손빈아",
-      "baseToday": 5800,
-      "baseWeek": 31900,
-      "baseMonth": 112000,
-      "baseTotal": 498000
+      "baseToday": 0,
+      "baseWeek": 0,
+      "baseMonth": 0,
+      "baseTotal": 0
     },
     {
       "id": "jang-han-byul",
       "name": "장한별",
-      "baseToday": 4300,
-      "baseWeek": 23600,
-      "baseMonth": 82000,
-      "baseTotal": 356000
+      "baseToday": 0,
+      "baseWeek": 0,
+      "baseMonth": 0,
+      "baseTotal": 0
     },
     {
       "id": "kang-moon-kyung",
       "name": "강문경",
-      "baseToday": 5100,
-      "baseWeek": 28400,
-      "baseMonth": 99500,
-      "baseTotal": 441000
+      "baseToday": 0,
+      "baseWeek": 0,
+      "baseMonth": 0,
+      "baseTotal": 0
     },
     {
       "id": "song-min-jun",
       "name": "송민준",
-      "baseToday": 4900,
-      "baseWeek": 27100,
-      "baseMonth": 94000,
-      "baseTotal": 412000
+      "baseToday": 0,
+      "baseWeek": 0,
+      "baseMonth": 0,
+      "baseTotal": 0
     },
     {
       "id": "shin-seung-tae",
       "name": "신승태",
-      "baseToday": 4600,
-      "baseWeek": 25200,
-      "baseMonth": 88500,
-      "baseTotal": 389000
+      "baseToday": 0,
+      "baseWeek": 0,
+      "baseMonth": 0,
+      "baseTotal": 0
     },
     {
       "id": "choi-su-ho",
       "name": "최수호",
-      "baseToday": 5500,
-      "baseWeek": 30400,
-      "baseMonth": 106000,
-      "baseTotal": 465000
+      "baseToday": 0,
+      "baseWeek": 0,
+      "baseMonth": 0,
+      "baseTotal": 0
     },
     {
       "id": "cheon-rok-dam",
       "name": "천록담",
-      "baseToday": 4700,
-      "baseWeek": 26000,
-      "baseMonth": 91000,
-      "baseTotal": 398000
+      "baseToday": 0,
+      "baseWeek": 0,
+      "baseMonth": 0,
+      "baseTotal": 0
     },
     {
       "id": "jin-hae-sung",
       "name": "진해성",
-      "baseToday": 6300,
-      "baseWeek": 34800,
-      "baseMonth": 12200,
-      "baseTotal": 554000
+      "baseToday": 0,
+      "baseWeek": 0,
+      "baseMonth": 0,
+      "baseTotal": 0
     }
   ]
 }
