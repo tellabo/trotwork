@@ -508,13 +508,35 @@ html, body {
 }
 
 .rank-cell.top1 {
-  background: linear-gradient(90deg, rgba(255, 122, 24, 0.22) 0%, rgba(255, 255, 255, 0.04) 100%);
-  border-color: var(--border-gold);
+  background: rgba(255, 255, 255, 0.035);
+  border-color: rgba(255, 255, 255, 0.06);
+}
+
+.rank-cell.top1 .rank-name,
+.rank-cell.top1 .rank-score {
+  font-weight: 900;
 }
 
 .rank-cell.my-star {
-  border-color: rgba(255, 195, 113, 0.72);
-  background: rgba(255, 138, 36, 0.18);
+  border: 1.5px solid rgba(255, 195, 113, 0.85);
+  background: rgba(255, 138, 36, 0.2);
+  box-shadow: 0 0 12px rgba(255, 154, 46, 0.22);
+}
+
+.rank-cell.my-star .rank-name,
+.rank-cell.my-star .rank-score {
+  font-weight: 900;
+}
+
+.rank-cell.top1.my-star {
+  background: linear-gradient(90deg, rgba(255, 122, 24, 0.26) 0%, rgba(255, 195, 113, 0.12) 100%);
+  border: 1.5px solid rgba(255, 195, 113, 0.92);
+  box-shadow: 0 0 14px rgba(255, 154, 46, 0.28);
+}
+
+.rank-cell.top1.my-star .rank-name,
+.rank-cell.top1.my-star .rank-score {
+  font-weight: 900;
 }
 
 .rank-left {

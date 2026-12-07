@@ -1,11 +1,11 @@
 (() => {
-  const STATE_KEY = "trotwork_v40_user_cache";
+  const STATE_KEY = "trotwork_v41_user_cache";
   const FIXED_STAR_KEY = "trotwork_fixed_star_id";
   const CLIENT_ID_KEY = "trotwork_client_uid";
   const SHARE_URL = "https://tellabo.github.io/trotwork/";
   const DB_JSON_URL = "./db.json";
   const FIREBASE_DB_URL = "https://trotwork-22604-default-rtdb.asia-southeast1.firebasedatabase.app";
-  const APP_VERSION = "v40";
+  const APP_VERSION = "v41";
   const DEFAULT_BASE_JOINED_FANS = 0;
   const SHARED_POLL_INTERVAL_MS = 1500;
   const ACTIVE_WALK_POLL_INTERVAL_MS = 900;
@@ -748,6 +748,33 @@
     return Number(num || 0).toLocaleString("ko-KR");
   }
 
+  function formatCompactSteps(num) {
+    const n = Math.max(0, Number(num || 0));
+    if (n >= 100000000) {
+      const eok = Math.floor((n / 100000000) * 10) / 10;
+      return `${Number.isInteger(eok) ? eok.toFixed(0) : eok.toFixed(1)}억`;
+    }
+    if (n >= 10000) {
+      const man = Math.floor((n / 10000) * 10) / 10;
+      return `${Number.isInteger(man) ? man.toFixed(0) : man.toFixed(1)}만`;
+    }
+    return n.toLocaleString("ko-KR");
+  }
+
+  function formatHeroTotalSteps(num) {
+    const n = Math.max(0, Number(num || 0));
+    if (n >= 100000000) {
+      const eok = Math.floor(n / 100000000);
+      const remMan = Math.floor((n % 100000000) / 10000);
+      return remMan > 0 ? `${eok.toLocaleString("ko-KR")}억 ${remMan.toLocaleString("ko-KR")}만` : `${eok.toLocaleString("ko-KR")}억`;
+    }
+    if (n >= 100000) {
+      const man = Math.floor((n / 10000) * 10) / 10;
+      return `${Number.isInteger(man) ? man.toFixed(0) : man.toFixed(1)}만`;
+    }
+    return n.toLocaleString("ko-KR");
+  }
+
   function addStepsToSelectedStar(rawCount) {
     if (isWalking !== true || rawCount <= 0) return;
     syncAllSingerPeriods();
@@ -860,7 +887,7 @@
         <span class="rank-idx">${displayRank}</span>
         <span class="rank-name">${star.name}</span>
       </div>
-      <span class="rank-score">${formatNumber(star.totalSteps)}</span>
+      <span class="rank-score">${formatCompactSteps(star.totalSteps)}</span>
     `;
     cell.addEventListener("click", () => selectStar(star.id));
     return cell;
@@ -885,7 +912,7 @@
       joinedFansCountEl.textContent = formatNumber(getCumulativeJoinedFansCount());
     }
     if (leaderStarNameEl) leaderStarNameEl.textContent = hasAnySteps ? leader.name : "-";
-    if (leaderStarStepsEl) leaderStarStepsEl.textContent = formatNumber(hasAnySteps ? leader.totalSteps : 0);
+    if (leaderStarStepsEl) leaderStarStepsEl.textContent = formatCompactSteps(hasAnySteps ? leader.totalSteps : 0);
 
     if (starSelectEl && starSelectEl.value !== currentStar.id) {
       starSelectEl.value = currentStar.id;
@@ -893,17 +920,17 @@
     if (selectDisplayTextEl) selectDisplayTextEl.textContent = currentStar.name;
     if (currentStarRankTextEl) currentStarRankTextEl.textContent = `${currentRank}위`;
     if (currentStarNameEl) currentStarNameEl.textContent = currentStar.name;
-    if (starTotalStepsEl) starTotalStepsEl.textContent = formatNumber(currentStar.totalSteps);
+    if (starTotalStepsEl) starTotalStepsEl.textContent = formatHeroTotalSteps(currentStar.totalSteps);
 
-    if (myTodayStepsEl) myTodayStepsEl.textContent = formatNumber(sharedCurrent.today);
-    if (myWeekStepsEl) myWeekStepsEl.textContent = formatNumber(sharedCurrent.week);
-    if (myMonthStepsEl) myMonthStepsEl.textContent = formatNumber(sharedCurrent.month);
-    if (myTotalStepsEl) myTotalStepsEl.textContent = formatNumber(sharedCurrent.total);
+    if (myTodayStepsEl) myTodayStepsEl.textContent = formatCompactSteps(sharedCurrent.today);
+    if (myWeekStepsEl) myWeekStepsEl.textContent = formatCompactSteps(sharedCurrent.week);
+    if (myMonthStepsEl) myMonthStepsEl.textContent = formatCompactSteps(sharedCurrent.month);
+    if (myTotalStepsEl) myTotalStepsEl.textContent = formatCompactSteps(sharedCurrent.total);
 
-    if (fandomTodayStepsEl) fandomTodayStepsEl.textContent = formatNumber(fandom.today);
-    if (fandomWeekStepsEl) fandomWeekStepsEl.textContent = formatNumber(fandom.week);
-    if (fandomMonthStepsEl) fandomMonthStepsEl.textContent = formatNumber(fandom.month);
-    if (fandomTotalStepsEl) fandomTotalStepsEl.textContent = formatNumber(fandom.total);
+    if (fandomTodayStepsEl) fandomTodayStepsEl.textContent = formatCompactSteps(fandom.today);
+    if (fandomWeekStepsEl) fandomWeekStepsEl.textContent = formatCompactSteps(fandom.week);
+    if (fandomMonthStepsEl) fandomMonthStepsEl.textContent = formatCompactSteps(fandom.month);
+    if (fandomTotalStepsEl) fandomTotalStepsEl.textContent = formatCompactSteps(fandom.total);
 
     if (pickerOpen) {
       renderPickerOptions();
