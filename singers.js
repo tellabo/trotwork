@@ -18,5 +18,20 @@ const TROT_SINGERS = [
   { id: "shin-seung-tae", name: "신승태", githubBaseSteps: 0 },
   { id: "choi-su-ho", name: "최수호", githubBaseSteps: 0 },
   { id: "cheon-rok-dam", name: "천록담", githubBaseSteps: 0 },
-  { id: "jin-hae-sung", name: "진해성", githubBaseSteps: 0 }
+  { id: "jin-hae-sung", name: "진해성", githubBaseSteps: 0 },
+  { id: "enoch", name: "에녹", githubBaseSteps: 0 },
+  { id: "kim-jung-yeon", name: "김중연", githubBaseSteps: 0 },
+  { id: "kim-soo-chan", name: "김수찬", githubBaseSteps: 0 },
+  { id: "na-tae-joo", name: "나태주", githubBaseSteps: 0 },
+  { id: "na-sang-do", name: "나상도", githubBaseSteps: 0 },
+  { id: "jin-wook", name: "진욱", githubBaseSteps: 0 },
+  { id: "park-sung-on", name: "박성온", githubBaseSteps: 0 },
+  { id: "park-gu-yoon", name: "박구윤", githubBaseSteps: 0 },
+  { id: "shin-yu", name: "신유", githubBaseSteps: 0 },
+  { id: "noh-ji-hoon", name: "노지훈", githubBaseSteps: 0 },
+  { id: "jae-ha", name: "재하", githubBaseSteps: 0 },
+  { id: "hwang-min-ho", name: "황민호", githubBaseSteps: 0 },
+  { id: "han-gang", name: "한강", githubBaseSteps: 0 },
+  { id: "kim-kyung-min", name: "김경민", githubBaseSteps: 0 },
+  { id: "nam-jin", name: "남진", githubBaseSteps: 0 }
 ];

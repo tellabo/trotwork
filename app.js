@@ -1,11 +1,11 @@
 (() => {
-  const STATE_KEY = "trotwork_v42_user_cache";
+  const STATE_KEY = "trotwork_v44_user_cache";
   const FIXED_STAR_KEY = "trotwork_fixed_star_id";
   const CLIENT_ID_KEY = "trotwork_client_uid";
   const SHARE_URL = "https://tellabo.github.io/trotwork/";
   const DB_JSON_URL = "./db.json";
   const FIREBASE_DB_URL = "https://trotwork-22604-default-rtdb.asia-southeast1.firebasedatabase.app";
-  const APP_VERSION = "v42";
+  const APP_VERSION = "v44";
   const DEFAULT_BASE_JOINED_FANS = 0;
   const SHARED_POLL_INTERVAL_MS = 1500;
   const ACTIVE_WALK_POLL_INTERVAL_MS = 900;
@@ -88,7 +88,22 @@
           { id: "shin-seung-tae", name: "신승태", githubBaseSteps: 0 },
           { id: "choi-su-ho", name: "최수호", githubBaseSteps: 0 },
           { id: "cheon-rok-dam", name: "천록담", githubBaseSteps: 0 },
-          { id: "jin-hae-sung", name: "진해성", githubBaseSteps: 0 }
+          { id: "jin-hae-sung", name: "진해성", githubBaseSteps: 0 },
+          { id: "enoch", name: "에녹", githubBaseSteps: 0 },
+          { id: "kim-jung-yeon", name: "김중연", githubBaseSteps: 0 },
+          { id: "kim-soo-chan", name: "김수찬", githubBaseSteps: 0 },
+          { id: "na-tae-joo", name: "나태주", githubBaseSteps: 0 },
+          { id: "na-sang-do", name: "나상도", githubBaseSteps: 0 },
+          { id: "jin-wook", name: "진욱", githubBaseSteps: 0 },
+          { id: "park-sung-on", name: "박성온", githubBaseSteps: 0 },
+          { id: "park-gu-yoon", name: "박구윤", githubBaseSteps: 0 },
+          { id: "shin-yu", name: "신유", githubBaseSteps: 0 },
+          { id: "noh-ji-hoon", name: "노지훈", githubBaseSteps: 0 },
+          { id: "jae-ha", name: "재하", githubBaseSteps: 0 },
+          { id: "hwang-min-ho", name: "황민호", githubBaseSteps: 0 },
+          { id: "han-gang", name: "한강", githubBaseSteps: 0 },
+          { id: "kim-kyung-min", name: "김경민", githubBaseSteps: 0 },
+          { id: "nam-jin", name: "남진", githubBaseSteps: 0 }
         ];
 
   const brandPulseDotEl = document.getElementById("brand-pulse-dot");
@@ -903,7 +918,7 @@
     const currentStar = currentIdx >= 0 ? ranked[currentIdx] : leader;
     const hasAnySteps = fandom.total > 0;
     const currentRank = hasAnySteps && currentIdx >= 0 ? currentIdx + 1 : 0;
-    const sharedCurrent = getSharedBase(state.selectedStarId);
+    const myEntry = getSingerEntry(state.selectedStarId);
 
     if (appVersionBadgeEl) {
       appVersionBadgeEl.textContent = APP_VERSION;
@@ -922,10 +937,10 @@
     if (currentStarNameEl) currentStarNameEl.textContent = currentStar.name;
     if (starTotalStepsEl) starTotalStepsEl.textContent = formatHeroTotalSteps(currentStar.totalSteps);
 
-    if (myTodayStepsEl) myTodayStepsEl.textContent = formatCompactSteps(sharedCurrent.today);
-    if (myWeekStepsEl) myWeekStepsEl.textContent = formatCompactSteps(sharedCurrent.week);
-    if (myMonthStepsEl) myMonthStepsEl.textContent = formatCompactSteps(sharedCurrent.month);
-    if (myTotalStepsEl) myTotalStepsEl.textContent = formatCompactSteps(sharedCurrent.total);
+    if (myTodayStepsEl) myTodayStepsEl.textContent = formatCompactSteps(myEntry.today);
+    if (myWeekStepsEl) myWeekStepsEl.textContent = formatCompactSteps(myEntry.week);
+    if (myMonthStepsEl) myMonthStepsEl.textContent = formatCompactSteps(myEntry.month);
+    if (myTotalStepsEl) myTotalStepsEl.textContent = formatCompactSteps(myEntry.total);
 
     if (fandomTodayStepsEl) fandomTodayStepsEl.textContent = formatCompactSteps(fandom.today);
     if (fandomWeekStepsEl) fandomWeekStepsEl.textContent = formatCompactSteps(fandom.week);
@@ -959,9 +974,9 @@
     saveState();
     renderAll();
     const star = singersList.find((s) => s.id === starId);
-    const shared = getSharedBase(starId);
+    const myEntry = getSingerEntry(starId);
     if (star) {
-      showToast(`${star.name} · 오늘 ${formatNumber(shared.today)}보`);
+      showToast(`${star.name} · 내 오늘 ${formatNumber(myEntry.today)}보`);
     }
   }
 

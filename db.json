@@ -1,8 +1,8 @@
 {
-  "version": "v42",
+  "version": "v44",
   "syncMode": "high_concurrency_delta_stream_and_smart_poll",
   "firebaseDbUrl": "https://trotwork-22604-default-rtdb.asia-southeast1.firebasedatabase.app",
-  "updatedAt": "2026-12-07T22:12:00+09:00",
+  "updatedAt": "2026-12-07T22:18:00+09:00",
   "baseJoinedFans": 0,
   "singers": [
     {
@@ -160,6 +160,126 @@
     {
       "id": "jin-hae-sung",
       "name": "진해성",
+      "baseToday": 0,
+      "baseWeek": 0,
+      "baseMonth": 0,
+      "baseTotal": 0
+    },
+    {
+      "id": "enoch",
+      "name": "에녹",
+      "baseToday": 0,
+      "baseWeek": 0,
+      "baseMonth": 0,
+      "baseTotal": 0
+    },
+    {
+      "id": "kim-jung-yeon",
+      "name": "김중연",
+      "baseToday": 0,
+      "baseWeek": 0,
+      "baseMonth": 0,
+      "baseTotal": 0
+    },
+    {
+      "id": "kim-soo-chan",
+      "name": "김수찬",
+      "baseToday": 0,
+      "baseWeek": 0,
+      "baseMonth": 0,
+      "baseTotal": 0
+    },
+    {
+      "id": "na-tae-joo",
+      "name": "나태주",
+      "baseToday": 0,
+      "baseWeek": 0,
+      "baseMonth": 0,
+      "baseTotal": 0
+    },
+    {
+      "id": "na-sang-do",
+      "name": "나상도",
+      "baseToday": 0,
+      "baseWeek": 0,
+      "baseMonth": 0,
+      "baseTotal": 0
+    },
+    {
+      "id": "jin-wook",
+      "name": "진욱",
+      "baseToday": 0,
+      "baseWeek": 0,
+      "baseMonth": 0,
+      "baseTotal": 0
+    },
+    {
+      "id": "park-sung-on",
+      "name": "박성온",
+      "baseToday": 0,
+      "baseWeek": 0,
+      "baseMonth": 0,
+      "baseTotal": 0
+    },
+    {
+      "id": "park-gu-yoon",
+      "name": "박구윤",
+      "baseToday": 0,
+      "baseWeek": 0,
+      "baseMonth": 0,
+      "baseTotal": 0
+    },
+    {
+      "id": "shin-yu",
+      "name": "신유",
+      "baseToday": 0,
+      "baseWeek": 0,
+      "baseMonth": 0,
+      "baseTotal": 0
+    },
+    {
+      "id": "noh-ji-hoon",
+      "name": "노지훈",
+      "baseToday": 0,
+      "baseWeek": 0,
+      "baseMonth": 0,
+      "baseTotal": 0
+    },
+    {
+      "id": "jae-ha",
+      "name": "재하",
+      "baseToday": 0,
+      "baseWeek": 0,
+      "baseMonth": 0,
+      "baseTotal": 0
+    },
+    {
+      "id": "hwang-min-ho",
+      "name": "황민호",
+      "baseToday": 0,
+      "baseWeek": 0,
+      "baseMonth": 0,
+      "baseTotal": 0
+    },
+    {
+      "id": "han-gang",
+      "name": "한강",
+      "baseToday": 0,
+      "baseWeek": 0,
+      "baseMonth": 0,
+      "baseTotal": 0
+    },
+    {
+      "id": "kim-kyung-min",
+      "name": "김경민",
+      "baseToday": 0,
+      "baseWeek": 0,
+      "baseMonth": 0,
+      "baseTotal": 0
+    },
+    {
+      "id": "nam-jin",
+      "name": "남진",
       "baseToday": 0,
       "baseWeek": 0,
       "baseMonth": 0,
