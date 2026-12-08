@@ -572,8 +572,7 @@
   if (purgeSimBtn) {
     purgeSimBtn.addEventListener("click", async () => {
       const ok = window.confirm(
-        "가상으로 생성된 더미 팬 수와 더미 걸음만 모두 삭제할까요?
-(실제 유저가 걷고 접속한 기록은 전혀 삭제되지 않습니다.)"
+        "가상으로 생성된 더미 팬 수와 더미 걸음만 모두 삭제할까요?\n(실제 유저가 걷고 접속한 기록은 전혀 삭제되지 않습니다.)"
       );
       if (!ok) return;
 
