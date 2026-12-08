@@ -1,11 +1,11 @@
 (() => {
-  const STATE_KEY = "trotwork_v50_user_cache";
+  const STATE_KEY = "trotwork_v51_user_cache";
   const FIXED_STAR_KEY = "trotwork_fixed_star_id";
   const CLIENT_ID_KEY = "trotwork_client_uid";
   const SHARE_URL = "https://tellabo.github.io/trotwork/";
   const DB_JSON_URL = "./db.json";
   const FIREBASE_DB_URL = "https://trotwork-22604-default-rtdb.asia-southeast1.firebasedatabase.app";
-  const APP_VERSION = "v50";
+  const APP_VERSION = "v51";
   const DEFAULT_BASE_JOINED_FANS = 0;
   const SHARED_POLL_INTERVAL_MS = 1500;
   const ACTIVE_WALK_POLL_INTERVAL_MS = 900;
@@ -248,30 +248,53 @@
     }
   }
 
+  function safeCookieGet(name) {
+    try {
+      const prefix = `${encodeURIComponent(name)}=`;
+      const parts = String(document.cookie || "").split(";");
+      for (const part of parts) {
+        const trimmed = part.trim();
+        if (trimmed.startsWith(prefix)) {
+          return decodeURIComponent(trimmed.slice(prefix.length));
+        }
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  function safeCookieSet(name, value) {
+    try {
+      document.cookie = `${encodeURIComponent(name)}=${encodeURIComponent(value)}; path=/; max-age=31536000; SameSite=Lax`;
+    } catch (_) {}
+  }
+
   function safeStorageGet(key) {
     try {
-      return window.localStorage.getItem(key);
-    } catch (_) {
-      return null;
-    }
+      const v = window.localStorage.getItem(key);
+      if (v !== null && v !== "") return v;
+    } catch (_) {}
+    return safeCookieGet(key);
   }
 
   function safeStorageSet(key, value) {
     try {
       window.localStorage.setItem(key, value);
     } catch (_) {}
+    safeCookieSet(key, value);
   }
 
   function registerCumulativeVisitor() {
     let existingId = safeStorageGet(CLIENT_ID_KEY);
     if (!existingId) {
       existingId = `fan_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
-      safeStorageSet(CLIENT_ID_KEY, existingId);
       memoryStore.isNewLocalVisitor = true;
     }
+    safeStorageSet(CLIENT_ID_KEY, existingId);
     memoryStore.clientId = existingId;
     if (memoryStore.clientId) {
+      const prevVisitor = memoryStore.firebaseVisitorsMap[memoryStore.clientId] || {};
       memoryStore.firebaseVisitorsMap[memoryStore.clientId] = {
+        ...prevVisitor,
         platform: activePlatform,
         version: APP_VERSION,
         updatedAt: Date.now()
@@ -281,6 +304,108 @@
         Object.keys(memoryStore.firebaseVisitorsMap).length
       );
     }
+  }
+
+  function buildVisitorProfilePayload() {
+    syncAllSingerPeriods();
+    const keys = getDateKeys();
+    const compactByStar = {};
+    singersList.forEach((s) => {
+      const entry = getSingerEntry(s.id);
+      if (entry.today > 0 || entry.week > 0 || entry.month > 0 || entry.total > 0) {
+        compactByStar[s.id] = {
+          dayKey: keys.dayKey,
+          weekKey: keys.weekKey,
+          monthKey: keys.monthKey,
+          today: entry.today,
+          week: entry.week,
+          month: entry.month,
+          total: entry.total
+        };
+      }
+    });
+    return {
+      platform: activePlatform,
+      version: APP_VERSION,
+      selectedStarId: state.selectedStarId,
+      byStar: compactByStar,
+      updatedAt: Date.now()
+    };
+  }
+
+  function mergeRemoteUserRecordsIntoLocal(remoteVisitorObj, stepLogsByStar) {
+    if (!state || !state.byStar) return false;
+    const keys = getDateKeys();
+    let changed = false;
+
+    if (
+      remoteVisitorObj &&
+      typeof remoteVisitorObj === "object" &&
+      remoteVisitorObj.selectedStarId &&
+      singersList.some((s) => s.id === remoteVisitorObj.selectedStarId) &&
+      !safeStorageGet(FIXED_STAR_KEY)
+    ) {
+      if (state.selectedStarId !== remoteVisitorObj.selectedStarId) {
+        state.selectedStarId = remoteVisitorObj.selectedStarId;
+        saveFixedStarId(state.selectedStarId);
+        changed = true;
+      }
+    }
+
+    const remoteByStar =
+      remoteVisitorObj && typeof remoteVisitorObj === "object" && remoteVisitorObj.byStar && typeof remoteVisitorObj.byStar === "object"
+        ? remoteVisitorObj.byStar
+        : {};
+
+    singersList.forEach((s) => {
+      const localEntry = getSingerEntry(s.id);
+      const rEntry = normalizeLocalEntry(remoteByStar[s.id], keys);
+
+      // Also sum this user's own stepLogs from server as fail-safe backup
+      const logSum = createEmptySingerEntry(keys);
+      const starLogs = stepLogsByStar && stepLogsByStar[s.id];
+      if (starLogs && typeof starLogs === "object" && memoryStore.clientId) {
+        Object.values(starLogs).forEach((item) => {
+          if (!item || typeof item !== "object") return;
+          if (item.uid !== memoryStore.clientId) return;
+          const st = Math.max(0, Math.floor(Number(item.steps || 0)));
+          if (st <= 0) return;
+          if (!item.dayKey || item.dayKey === keys.dayKey) logSum.today += st;
+          if (!item.weekKey || item.weekKey === keys.weekKey) logSum.week += st;
+          if (!item.monthKey || item.monthKey === keys.monthKey) logSum.month += st;
+          logSum.total += st;
+        });
+      }
+
+      const queued = Number(memoryStore.pendingDeltaByStar[s.id] || 0);
+      const mergedToday = Math.max(localEntry.today, rEntry.today + queued, logSum.today + queued);
+      const mergedWeek = Math.max(localEntry.week, rEntry.week + queued, logSum.week + queued, mergedToday);
+      const mergedMonth = Math.max(localEntry.month, rEntry.month + queued, logSum.month + queued, mergedWeek);
+      const mergedTotal = Math.max(localEntry.total, rEntry.total + queued, logSum.total + queued, mergedMonth);
+
+      if (
+        mergedToday !== localEntry.today ||
+        mergedWeek !== localEntry.week ||
+        mergedMonth !== localEntry.month ||
+        mergedTotal !== localEntry.total
+      ) {
+        state.byStar[s.id] = {
+          dayKey: keys.dayKey,
+          weekKey: keys.weekKey,
+          monthKey: keys.monthKey,
+          today: mergedToday,
+          week: mergedWeek,
+          month: mergedMonth,
+          total: mergedTotal
+        };
+        changed = true;
+      }
+    });
+
+    if (changed) {
+      saveState();
+    }
+    return changed;
   }
 
   function getCumulativeJoinedFansCount() {
@@ -460,7 +585,7 @@
     }
   }
 
-  async function syncVisitorToFirebase() {
+  async function syncVisitorToFirebase(skipSnapshotReload = false) {
     const root = getFirebaseRootUrl();
     if (!root || window.location.protocol === "file:" || !memoryStore.clientId) return;
     setSyncState("syncing");
@@ -468,22 +593,25 @@
       const visitorUrl = `${root}/visitors/${encodeURIComponent(memoryStore.clientId)}.json`;
       const vCtrl = typeof AbortController === "function" ? new AbortController() : null;
       const vTid = vCtrl ? setTimeout(() => vCtrl.abort(), 5000) : null;
+      const payload = buildVisitorProfilePayload();
       const res = await fetch(visitorUrl, {
-        method: "PUT",
+        method: "PATCH",
         headers: { "Content-Type": "application/json" },
         signal: vCtrl ? vCtrl.signal : undefined,
-        body: JSON.stringify({
-          platform: activePlatform,
-          version: APP_VERSION,
-          updatedAt: Date.now()
-        })
+        body: JSON.stringify(payload)
       });
       if (vTid) clearTimeout(vTid);
       if (!res.ok) {
         setSyncState("error", `HTTP ${res.status}`);
         return;
       }
-      await loadFirebaseRealtimeSnapshot();
+      memoryStore.firebaseVisitorsMap[memoryStore.clientId] = {
+        ...(memoryStore.firebaseVisitorsMap[memoryStore.clientId] || {}),
+        ...payload
+      };
+      if (!skipSnapshotReload) {
+        await loadFirebaseRealtimeSnapshot();
+      }
     } catch (_) {
       setSyncState("error", "네트워크");
     }
@@ -986,6 +1114,7 @@
     state.selectedStarId = starId;
     saveState();
     renderAll();
+    syncVisitorToFirebase(true);
     const star = singersList.find((s) => s.id === starId);
     const myEntry = getSingerEntry(starId);
     if (star) {
@@ -1324,6 +1453,12 @@
       memoryStore.firebaseSimVisitorsCount = 0;
     }
 
+    const remoteVisitorForMe =
+      data && data.visitors && typeof data.visitors === "object" && memoryStore.clientId
+        ? data.visitors[memoryStore.clientId]
+        : null;
+    mergeRemoteUserRecordsIntoLocal(remoteVisitorForMe, nextLogs);
+
     origApplyFirebaseSnapshotData(data);
   };
 
@@ -1432,6 +1567,7 @@
         if (!memoryStore.firebaseStepLogsMap[starId]) memoryStore.firebaseStepLogsMap[starId] = {};
         memoryStore.firebaseStepLogsMap[starId][logKey] = logPayload;
       }
+      await syncVisitorToFirebase(true);
       await loadFirebaseRealtimeSnapshot();
     } catch (err) {
       entries.forEach(([starId, deltaRaw]) => {
