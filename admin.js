@@ -1,6 +1,6 @@
 (() => {
   const FIREBASE_DB_URL = "https://trotwork-22604-default-rtdb.asia-southeast1.firebasedatabase.app";
-  const SIM_CONFIG_KEY = "trotwork_v53_sim_config";
+  const SIM_CONFIG_KEY = "trotwork_v54_sim_config";
 
   const FALLBACK_SINGERS = [
     { id: "lim-young-woong", name: "임영웅" },
@@ -339,14 +339,39 @@
 
       const expectedFanLambda = (newFansPerHour * elapsedSec) / 3600;
       const addedFans = sampleIrregularFanArrivals(expectedFanLambda);
+      let fanLinkedStepsTotal = 0;
       for (let f = 0; f < addedFans; f += 1) {
         const vid = `sim_visitor_${Date.now().toString(36)}_${f}_${Math.random().toString(36).slice(2, 7)}`;
+        const fanSinger = pickWeightedSinger();
+        // 신규 유입 팬 1명당 350~1,450보 사이의 자연스러운 초기/동행 걸음 부여
+        const perFanSteps = Math.round((350 + Math.random() * 1100) * (0.75 + Math.random() * 0.5));
+        fanLinkedStepsTotal += perFanSteps;
+
         requests.push(
           putJsonStrict(
             `${FIREBASE_DB_URL}/simVisitors/${encodeURIComponent(vid)}.json`,
-            { isSim: true, createdAt: Date.now() }
+            { isSim: true, starId: fanSinger.id, initialSteps: perFanSteps, createdAt: Date.now() }
           )
         );
+
+        seq += 1;
+        const fanStepKey = `sim_fan_${Date.now()}_${seq}_${f}_${Math.random().toString(36).slice(2, 5)}`;
+        requests.push(
+          putJsonStrict(
+            `${FIREBASE_DB_URL}/simStepLogs/${encodeURIComponent(fanSinger.id)}/${encodeURIComponent(fanStepKey)}.json`,
+            {
+              uid: vid,
+              steps: perFanSteps,
+              dayKey: keys.dayKey,
+              weekKey: keys.weekKey,
+              monthKey: keys.monthKey,
+              ts: Date.now(),
+              isSim: true,
+              fromNewFan: true
+            }
+          )
+        );
+        logSummary.push(`신규팬(${fanSinger.name}) +${perFanSteps}보`);
       }
 
       try {
@@ -356,7 +381,7 @@
           syncHintEl.classList.remove("sync-err");
           syncHintEl.classList.add("sync-ok");
         }
-        const fanTxt = addedFans > 0 ? ` · 신규 팬 +${addedFans}명` : "";
+        const fanTxt = addedFans > 0 ? ` · 신규 팬 +${addedFans}명 (유입 걸음 +${fanLinkedStepsTotal.toLocaleString("ko-KR")}보)` : "";
         appendLog(`(${elapsedSec.toFixed(1)}s 간격) ${logSummary.join(", ")}${fanTxt}`);
         await refreshStats();
       } catch (err) {
@@ -758,7 +783,7 @@
 
     populateSingerDropdowns();
     loadConfig();
-    appendLog("컨트롤 패널 v53 준비 완료 (스위치 카드 또는 버튼 터치 시 즉시 작동)");
+    appendLog("컨트롤 패널 v54 준비 완료 (스위치 카드 또는 버튼 터치 시 즉시 작동)");
     refreshStats();
     setInterval(refreshStats, 5000);
   }
