@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>트로트워크 컨트롤 패널 v49</title>
+  <title>트로트워크 컨트롤 패널 v50</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=36&t=202612081115" />
+  <link rel="stylesheet" href="./style.css?v=50&t=202612081120" />
   <style>
     .ctrl-header {
       display: flex;
@@ -42,6 +42,7 @@
       border-radius: 12px;
       background: rgba(255, 138, 36, 0.1);
       border: 1px solid var(--border-gold);
+      cursor: pointer;
     }
     .switch-info strong {
       display: block;
@@ -57,33 +58,40 @@
     }
     .toggle-pill {
       position: relative;
-      width: 62px;
-      height: 34px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 68px;
+      height: 36px;
       border-radius: 999px;
-      border: 1.5px solid rgba(255, 255, 255, 0.25);
-      background: rgba(255, 255, 255, 0.1);
+      border: 1.5px solid rgba(255, 255, 255, 0.28);
+      background: rgba(255, 255, 255, 0.12);
       cursor: pointer;
       transition: all 0.2s ease;
       flex-shrink: 0;
+      padding: 0;
+      z-index: 5;
+      pointer-events: auto;
     }
     .toggle-pill::after {
       content: "";
       position: absolute;
-      top: 3px;
-      left: 3px;
-      width: 25px;
-      height: 25px;
+      top: 3.5px;
+      left: 3.5px;
+      width: 26px;
+      height: 26px;
       border-radius: 50%;
       background: #d4d4d8;
       transition: all 0.2s ease;
+      pointer-events: none;
     }
     .toggle-pill.on {
       background: var(--og-gradient);
       border-color: #ffd97d;
-      box-shadow: 0 0 16px rgba(255, 138, 36, 0.6);
+      box-shadow: 0 0 18px rgba(255, 138, 36, 0.68);
     }
     .toggle-pill.on::after {
-      left: 31px;
+      left: 35.5px;
       background: #0b0908;
     }
     .ctrl-grid {
@@ -175,7 +183,7 @@
       font-size: 11px;
       line-height: 1.45;
       color: var(--text-sub);
-      max-height: 115px;
+      max-height: 125px;
       overflow-y: auto;
     }
     .log-box div {
@@ -228,14 +236,14 @@
             <text x="33" y="22.5" fill="url(#ogCtrlLogoGrad)" font-family="'Noto Sans KR', sans-serif" font-size="18" font-weight="900" letter-spacing="-0.6">트로트워크</text>
             <text x="122" y="21.5" fill="#ffd98e" font-family="'Noto Sans KR', sans-serif" font-size="13" font-weight="800">컨트롤 패널</text>
           </svg>
-          <span class="version-inline-badge">v49</span>
+          <span class="version-inline-badge">v50</span>
         </div>
         <a href="./index.html" class="ctrl-link-btn" target="_blank" rel="noopener">메인 ↗</a>
       </header>
 
       <!-- 1. 실시간 불규칙 시뮬레이터 마스터 스위치 -->
       <section class="glass-panel" style="gap: 10px;">
-        <div class="switch-card">
+        <div id="sim-switch-card" class="switch-card">
           <div class="switch-info">
             <strong id="sim-status-title">시뮬레이션 OFF (실제 유저 데이터만 누적)</strong>
             <span id="sim-status-desc">스위치를 켜면 불규칙한 주기와 편차로 가상 팬·걸음이 실시간 누적됩니다.</span>
@@ -350,7 +358,7 @@
         </div>
 
         <div id="ctrl-activity-log" class="log-box" aria-live="polite">
-          <div>컨트롤 패널 v49 준비 완료. 스위치를 켜면 불규칙 시뮬레이션이 시작됩니다.</div>
+          <div>컨트롤 패널 v50 초기화 중...</div>
         </div>
 
         <button type="button" id="purge-sim-btn" class="btn-danger-muted">
@@ -362,7 +370,7 @@
 
   <div id="toast" class="toast hidden" role="status"></div>
 
-  <script src="./singers.js?v=36&t=202612081115"></script>
-  <script src="./admin.js?v=36&t=202612081115"></script>
+  <script src="./singers.js?v=50&t=202612081120"></script>
+  <script src="./admin.js?v=50&t=202612081120"></script>
 </body>
 </html>
