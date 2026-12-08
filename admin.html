@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>트로트워크 컨트롤 패널 v48</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./style.css?v=36&t=202612081054" />
+  <style>
+    .ctrl-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .ctrl-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 900;
+      background: var(--og-gradient);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .ctrl-link-btn {
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-gold);
+      background: rgba(255, 138, 36, 0.14);
+      color: var(--gold-soft);
+      font-size: 11px;
+      font-weight: 800;
+      text-decoration: none;
+    }
+    .switch-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px;
+      border-radius: 12px;
+      background: rgba(255, 138, 36, 0.1);
+      border: 1px solid var(--border-gold);
+    }
+    .switch-info strong {
+      display: block;
+      font-size: 14px;
+      font-weight: 900;
+      color: #fff;
+    }
+    .switch-info span {
+      display: block;
+      font-size: 11px;
+      color: var(--text-sub);
+      margin-top: 2px;
+    }
+    .toggle-pill {
+      position: relative;
+      width: 62px;
+      height: 34px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.08);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      flex-shrink: 0;
+    }
+    .toggle-pill::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 25px;
+      height: 25px;
+      border-radius: 50%;
+      background: #a1a1aa;
+      transition: all 0.2s ease;
+    }
+    .toggle-pill.on {
+      background: var(--og-gradient);
+      border-color: #ffd97d;
+      box-shadow: 0 0 16px rgba(255, 138, 36, 0.55);
+    }
+    .toggle-pill.on::after {
+      left: 31px;
+      background: #0b0908;
+    }
+    .ctrl-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .ctrl-field {
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid var(--border-hairline);
+      border-radius: 11px;
+      padding: 9px 10px;
+    }
+    .ctrl-field label {
+      display: block;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--text-sub);
+      margin-bottom: 5px;
+    }
+    .ctrl-field select, .ctrl-field input {
+      width: 100%;
+      height: 32px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 179, 71, 0.45);
+      background: #141319;
+      color: #fff;
+      font-size: 12.5px;
+      font-weight: 800;
+      padding: 0 8px;
+    }
+    .preset-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .preset-btn {
+      height: 34px;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 179, 71, 0.35);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--gold-soft);
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .preset-btn.active {
+      background: var(--og-gradient);
+      color: #0b0908;
+      border-color: #ffd97d;
+    }
+    .log-box {
+      background: rgba(0, 0, 0, 0.45);
+      border: 1px solid var(--border-hairline);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 11px;
+      line-height: 1.45;
+      color: var(--text-sub);
+      max-height: 125px;
+      overflow-y: auto;
+    }
+    .log-box div {
+      border-bottom: 1px dashed rgba(255, 255, 255, 0.06);
+      padding: 2px 0;
+    }
+    .btn-danger-muted {
+      width: 100%;
+      height: 40px;
+      border-radius: 11px;
+      border: 1px solid rgba(255, 107, 107, 0.45);
+      background: rgba(255, 82, 82, 0.14);
+      color: #ff9b9b;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .btn-danger-muted:active {
+      transform: scale(0.98);
+    }
+    .stat-compare-note {
+      font-size: 10.5px;
+      color: var(--text-sub);
+      line-height: 1.4;
+      margin: 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient-canvas">
+    <main class="viewport-frame">
+      <header class="ctrl-header">
+        <div class="brand-lockup">
+          <span id="ctrl-pulse-dot" class="pulse-dot"></span>
+          <h1 class="ctrl-title">트로트워크 컨트롤 패널</h1>
+          <span class="version-inline-badge">v48</span>
+        </div>
+        <a href="./index.html" class="ctrl-link-btn" target="_blank" rel="noopener">메인 화면 열기 ↗</a>
+      </header>
+
+      <!-- 1. 실시간 시뮬레이터 마스터 스위치 -->
+      <section class="glass-panel" style="gap: 10px;">
+        <div class="switch-card">
+          <div class="switch-info">
+            <strong id="sim-status-title">시뮬레이션 OFF (실제 유저 데이터만 누적)</strong>
+            <span id="sim-status-desc">스위치를 켜면 50~70대 보행 리듬으로 가상 팬과 걸음이 실시간 누적됩니다.</span>
+          </div>
+          <button type="button" id="sim-master-switch" class="toggle-pill" aria-pressed="false" aria-label="시뮬레이션 스위치"></button>
+        </div>
+
+        <!-- 50~70대 현실 보행 기준 프리셋 -->
+        <div>
+          <span class="micro-label" style="margin-bottom: 6px;">시간대 / 활력 프리셋 (50~70대 현실 보폭·속도 기준)</span>
+          <div class="preset-row">
+            <button type="button" class="preset-btn" data-preset="dawn">새벽/심야 (차분)</button>
+            <button type="button" class="preset-btn active" data-preset="day">평상시 산책 (자연)</button>
+            <button type="button" class="preset-btn" data-preset="peak">방송·피크타임 (활발)</button>
+          </div>
+        </div>
+
+        <div class="ctrl-grid">
+          <div class="ctrl-field">
+            <label for="cfg-active-walkers">동시 걷는 가상 팬 (명)</label>
+            <input type="number" id="cfg-active-walkers" min="1" max="150" value="18" />
+          </div>
+          <div class="ctrl-field">
+            <label for="cfg-new-fans-per-hour">시간당 신규 팬 유입 (명/h)</label>
+            <input type="number" id="cfg-new-fans-per-hour" min="0" max="500" value="24" />
+          </div>
+          <div class="ctrl-field">
+            <label for="cfg-steps-per-person-hour">1인당 시간당 평균 걸음 (보/h)</label>
+            <input type="number" id="cfg-steps-per-person-hour" min="500" max="6000" step="100" value="3600" />
+          </div>
+          <div class="ctrl-field">
+            <label for="cfg-focus-star">집중 응원 부스트 가수 (선택)</label>
+            <select id="cfg-focus-star">
+              <option value="auto">자동 (팬덤 비중 + 순위 역전)</option>
+            </select>
+          </div>
+        </div>
+
+        <p class="stat-compare-note">
+          ※ 50~70대 1인 기준: 실내·가벼운 산책 약 2,000~3,500보/h, 활기찬 파워워킹 최대 약 5,500~6,000보/h(분당 90~100보) 한도 내에서 자연 변동합니다.
+        </p>
+      </section>
+
+      <!-- 2. 실제 데이터 vs 더미(시뮬레이션) 데이터 분리 현황 -->
+      <section class="glass-panel" style="gap: 9px;">
+        <div class="ranking-top">
+          <h2 class="section-heading">실제 vs 더미 데이터 현황</h2>
+          <span id="ctrl-sync-hint" class="hint-inline">DB 연결 대기</span>
+        </div>
+
+        <div class="metric-strip compact">
+          <div class="metric-cell">
+            <span class="m-label">실제 팬 수</span>
+            <strong id="stat-real-fans" class="m-val">0</strong>
+          </div>
+          <div class="metric-cell">
+            <span class="m-label">더미 팬 수</span>
+            <strong id="stat-sim-fans" class="m-val">0</strong>
+          </div>
+          <div class="metric-cell">
+            <span class="m-label">실제 걸음</span>
+            <strong id="stat-real-steps" class="m-val">0</strong>
+          </div>
+          <div class="metric-cell accent">
+            <span class="m-label">더미 걸음</span>
+            <strong id="stat-sim-steps" class="m-val">0</strong>
+          </div>
+        </div>
+
+        <div class="metric-strip compact">
+          <div class="metric-cell">
+            <span class="m-label">현재 1위</span>
+            <strong id="stat-top1-name" class="m-val">-</strong>
+          </div>
+          <div class="metric-cell">
+            <span class="m-label">1위 총걸음</span>
+            <strong id="stat-top1-steps" class="m-val">0</strong>
+          </div>
+          <div class="metric-cell">
+            <span class="m-label">시간당 예상유입</span>
+            <strong id="stat-est-fans-hr" class="m-val">24명/h</strong>
+          </div>
+          <div class="metric-cell accent">
+            <span class="m-label">시간당 예상걸음</span>
+            <strong id="stat-est-steps-hr" class="m-val">6.4만/h</strong>
+          </div>
+        </div>
+
+        <!-- 실시간 동작 로그 -->
+        <div id="ctrl-activity-log" class="log-box" aria-live="polite">
+          <div>컨트롤 패널 준비 완료. 스위치를 켜면 시뮬레이션이 시작됩니다.</div>
+        </div>
+
+        <!-- 원클릭 더미 데이터 걷어내기 -->
+        <button type="button" id="purge-sim-btn" class="btn-danger-muted">
+          더미 데이터 일괄 삭제 (실제 유저 기록 100% 보존)
+        </button>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status"></div>
+
+  <script src="./singers.js?v=36&t=202612081054"></script>
+  <script src="./admin.js?v=36&t=202612081054"></script>
+</body>
+</html>

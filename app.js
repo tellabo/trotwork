@@ -1,11 +1,11 @@
 (() => {
-  const STATE_KEY = "trotwork_v47_user_cache";
+  const STATE_KEY = "trotwork_v48_user_cache";
   const FIXED_STAR_KEY = "trotwork_fixed_star_id";
   const CLIENT_ID_KEY = "trotwork_client_uid";
   const SHARE_URL = "https://tellabo.github.io/trotwork/";
   const DB_JSON_URL = "./db.json";
   const FIREBASE_DB_URL = "https://trotwork-22604-default-rtdb.asia-southeast1.firebasedatabase.app";
-  const APP_VERSION = "v47";
+  const APP_VERSION = "v48";
   const DEFAULT_BASE_JOINED_FANS = 0;
   const SHARED_POLL_INTERVAL_MS = 1500;
   const ACTIVE_WALK_POLL_INTERVAL_MS = 900;
@@ -215,6 +215,8 @@
     firebaseSingersMap: {},
     firebaseVisitorsMap: {},
     firebaseVisitorsCount: 0,
+    firebaseSimVisitorsMap: {},
+    firebaseSimVisitorsCount: 0,
     baseJoinedFans: DEFAULT_BASE_JOINED_FANS,
     isNewLocalVisitor: false,
     clientId: "",
@@ -286,8 +288,10 @@
     const mapKeys = Object.keys(memoryStore.firebaseVisitorsMap || {});
     const countFromMap = mapKeys.length;
     const remoteVisitors = Math.max(Number(memoryStore.firebaseVisitorsCount || 0), countFromMap);
+    const simMapKeys = Object.keys(memoryStore.firebaseSimVisitorsMap || {});
+    const simVisitors = Math.max(Number(memoryStore.firebaseSimVisitorsCount || 0), simMapKeys.length);
     const localExtra = memoryStore.clientId || memoryStore.isNewLocalVisitor ? 1 : 0;
-    return baseCount + Math.max(remoteVisitors, localExtra);
+    return baseCount + Math.max(remoteVisitors, localExtra) + simVisitors;
   }
 
   function getFirebaseRootUrl() {
@@ -603,17 +607,21 @@
 
     isSnapshotLoading = true;
     try {
-      const [singersData, stepLogsData, visitorsData] = await Promise.all([
+      const [singersData, stepLogsData, visitorsData, simStepLogsData, simVisitorsData] = await Promise.all([
         fetchJsonWithRetry(`${root}/singers.json`),
         fetchJsonWithRetry(`${root}/stepLogs.json`),
-        fetchJsonWithRetry(`${root}/visitors.json`)
+        fetchJsonWithRetry(`${root}/visitors.json`),
+        fetchJsonWithRetry(`${root}/simStepLogs.json`).catch(() => null),
+        fetchJsonWithRetry(`${root}/simVisitors.json`).catch(() => null)
       ]);
 
       snapshotFailStreak = 0;
       applyFirebaseSnapshotData({
         singers: singersData,
         stepLogs: stepLogsData,
-        visitors: visitorsData
+        visitors: visitorsData,
+        simStepLogs: simStepLogsData,
+        simVisitors: simVisitorsData
       });
       setSyncState("synced");
     } catch (err) {
@@ -1254,6 +1262,7 @@
 
   // 다수 동시 접속 대응: 개별 유저·배치 단위 고유 키로 델타를 기록해 덮어쓰기 충돌 방지
   memoryStore.firebaseStepLogsMap = {};
+  memoryStore.firebaseSimStepLogsMap = {};
   memoryStore.seqCounter = 0;
 
   function accumulateStepLogMap(rawLogs, keys, targetMap) {
@@ -1279,7 +1288,6 @@
 
   const origApplyFirebaseSnapshotData = applyFirebaseSnapshotData;
   applyFirebaseSnapshotData = function(data) {
-    const keys = getDateKeys();
     const nextLogs = {};
     if (data && data.stepLogs && typeof data.stepLogs === "object") {
       Object.entries(data.stepLogs).forEach(([rawKey, starLogs]) => {
@@ -1293,6 +1301,29 @@
       });
     }
     memoryStore.firebaseStepLogsMap = nextLogs;
+
+    const nextSimLogs = {};
+    if (data && data.simStepLogs && typeof data.simStepLogs === "object") {
+      Object.entries(data.simStepLogs).forEach(([rawKey, starLogs]) => {
+        const matched = singersList.find(
+          (s) => s.id === rawKey || s.id.toLowerCase() === String(rawKey).toLowerCase()
+        );
+        const starId = matched ? matched.id : rawKey;
+        if (starLogs && typeof starLogs === "object") {
+          nextSimLogs[starId] = starLogs;
+        }
+      });
+    }
+    memoryStore.firebaseSimStepLogsMap = nextSimLogs;
+
+    if (data && data.simVisitors && typeof data.simVisitors === "object") {
+      memoryStore.firebaseSimVisitorsMap = { ...data.simVisitors };
+      memoryStore.firebaseSimVisitorsCount = Object.keys(data.simVisitors).length;
+    } else {
+      memoryStore.firebaseSimVisitorsMap = {};
+      memoryStore.firebaseSimVisitorsCount = 0;
+    }
+
     origApplyFirebaseSnapshotData(data);
   };
 
@@ -1350,6 +1381,7 @@
     const keys = getDateKeys();
     const logTotals = { today: 0, week: 0, month: 0, total: 0 };
     accumulateStepLogMap(memoryStore.firebaseStepLogsMap[starId], keys, logTotals);
+    accumulateStepLogMap(memoryStore.firebaseSimStepLogsMap[starId], keys, logTotals);
     return {
       today: base.today + logTotals.today,
       week: base.week + logTotals.week,
