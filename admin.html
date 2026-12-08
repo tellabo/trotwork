@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>트로트워크 컨트롤 패널 v48</title>
+  <title>트로트워크 컨트롤 패널 v49</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=36&t=202612081054" />
+  <link rel="stylesheet" href="./style.css?v=36&t=202612081115" />
   <style>
     .ctrl-header {
       display: flex;
@@ -15,16 +15,14 @@
       justify-content: space-between;
       gap: 8px;
     }
-    .ctrl-title {
-      margin: 0;
-      font-size: 16px;
-      font-weight: 900;
-      background: var(--og-gradient);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
+    .ctrl-brand-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
     }
     .ctrl-link-btn {
-      padding: 5px 10px;
+      padding: 6px 10px;
       border-radius: 8px;
       border: 1px solid var(--border-gold);
       background: rgba(255, 138, 36, 0.14);
@@ -32,6 +30,8 @@
       font-size: 11px;
       font-weight: 800;
       text-decoration: none;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
     .switch-card {
       display: flex;
@@ -60,8 +60,8 @@
       width: 62px;
       height: 34px;
       border-radius: 999px;
-      border: 1.5px solid rgba(255, 255, 255, 0.2);
-      background: rgba(255, 255, 255, 0.08);
+      border: 1.5px solid rgba(255, 255, 255, 0.25);
+      background: rgba(255, 255, 255, 0.1);
       cursor: pointer;
       transition: all 0.2s ease;
       flex-shrink: 0;
@@ -74,13 +74,13 @@
       width: 25px;
       height: 25px;
       border-radius: 50%;
-      background: #a1a1aa;
+      background: #d4d4d8;
       transition: all 0.2s ease;
     }
     .toggle-pill.on {
       background: var(--og-gradient);
       border-color: #ffd97d;
-      box-shadow: 0 0 16px rgba(255, 138, 36, 0.55);
+      box-shadow: 0 0 16px rgba(255, 138, 36, 0.6);
     }
     .toggle-pill.on::after {
       left: 31px;
@@ -95,7 +95,7 @@
       background: rgba(255, 255, 255, 0.035);
       border: 1px solid var(--border-hairline);
       border-radius: 11px;
-      padding: 9px 10px;
+      padding: 8px 10px;
     }
     .ctrl-field label {
       display: block;
@@ -106,7 +106,7 @@
     }
     .ctrl-field select, .ctrl-field input {
       width: 100%;
-      height: 32px;
+      height: 34px;
       border-radius: 8px;
       border: 1px solid rgba(255, 179, 71, 0.45);
       background: #141319;
@@ -135,6 +135,38 @@
       color: #0b0908;
       border-color: #ffd97d;
     }
+    .rank-adjust-row {
+      display: grid;
+      grid-template-columns: 1.25fr 0.85fr 1fr;
+      gap: 7px;
+      align-items: center;
+    }
+    .rank-adjust-row select {
+      width: 100%;
+      height: 38px;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 179, 71, 0.55);
+      background: #141319;
+      color: #fff;
+      font-size: 12.5px;
+      font-weight: 800;
+      padding: 0 8px;
+    }
+    .btn-rank-apply {
+      height: 38px;
+      border: none;
+      border-radius: 9px;
+      background: var(--og-gradient);
+      color: #0b0908;
+      font-size: 12.5px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 3px 12px var(--og-glow);
+      white-space: nowrap;
+    }
+    .btn-rank-apply:active {
+      transform: scale(0.97);
+    }
     .log-box {
       background: rgba(0, 0, 0, 0.45);
       border: 1px solid var(--border-hairline);
@@ -143,7 +175,7 @@
       font-size: 11px;
       line-height: 1.45;
       color: var(--text-sub);
-      max-height: 125px;
+      max-height: 115px;
       overflow-y: auto;
     }
     .log-box div {
@@ -176,27 +208,43 @@
   <div class="ambient-canvas">
     <main class="viewport-frame">
       <header class="ctrl-header">
-        <div class="brand-lockup">
+        <div class="ctrl-brand-wrap">
           <span id="ctrl-pulse-dot" class="pulse-dot"></span>
-          <h1 class="ctrl-title">트로트워크 컨트롤 패널</h1>
-          <span class="version-inline-badge">v48</span>
+          <svg class="trotwork-logo-svg" viewBox="0 0 230 34" width="194" height="28" role="img" aria-label="트로트워크 컨트롤 로고">
+            <defs>
+              <linearGradient id="ogCtrlLogoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#ff6e0a" />
+                <stop offset="48%" stop-color="#ffb347" />
+                <stop offset="100%" stop-color="#ffe394" />
+              </linearGradient>
+              <linearGradient id="ogCtrlEmblem" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#ff7a18" />
+                <stop offset="100%" stop-color="#ffd27d" />
+              </linearGradient>
+            </defs>
+            <rect x="1" y="4" width="26" height="26" rx="7.5" fill="url(#ogCtrlEmblem)" />
+            <path d="M9.5 22.8c0-2.1 1.7-3.6 3.8-3.6 1 0 1.9.3 2.5.9V10.4l6.2-1.7v3.2l-4 1.1v8.8c0 2.2-1.8 3.9-4.2 3.9-2.4 0-4.3-1.2-4.3-2.9z" fill="#0b0908" />
+            <circle cx="20.8" cy="21.5" r="2.1" fill="#0b0908" />
+            <text x="33" y="22.5" fill="url(#ogCtrlLogoGrad)" font-family="'Noto Sans KR', sans-serif" font-size="18" font-weight="900" letter-spacing="-0.6">트로트워크</text>
+            <text x="122" y="21.5" fill="#ffd98e" font-family="'Noto Sans KR', sans-serif" font-size="13" font-weight="800">컨트롤 패널</text>
+          </svg>
+          <span class="version-inline-badge">v49</span>
         </div>
-        <a href="./index.html" class="ctrl-link-btn" target="_blank" rel="noopener">메인 화면 열기 ↗</a>
+        <a href="./index.html" class="ctrl-link-btn" target="_blank" rel="noopener">메인 ↗</a>
       </header>
 
-      <!-- 1. 실시간 시뮬레이터 마스터 스위치 -->
+      <!-- 1. 실시간 불규칙 시뮬레이터 마스터 스위치 -->
       <section class="glass-panel" style="gap: 10px;">
         <div class="switch-card">
           <div class="switch-info">
             <strong id="sim-status-title">시뮬레이션 OFF (실제 유저 데이터만 누적)</strong>
-            <span id="sim-status-desc">스위치를 켜면 50~70대 보행 리듬으로 가상 팬과 걸음이 실시간 누적됩니다.</span>
+            <span id="sim-status-desc">스위치를 켜면 불규칙한 주기와 편차로 가상 팬·걸음이 실시간 누적됩니다.</span>
           </div>
           <button type="button" id="sim-master-switch" class="toggle-pill" aria-pressed="false" aria-label="시뮬레이션 스위치"></button>
         </div>
 
-        <!-- 50~70대 현실 보행 기준 프리셋 -->
         <div>
-          <span class="micro-label" style="margin-bottom: 6px;">시간대 / 활력 프리셋 (50~70대 현실 보폭·속도 기준)</span>
+          <span class="micro-label" style="margin-bottom: 6px;">시간대 / 활력 프리셋 (50~70대 불규칙 보행 리듬)</span>
           <div class="preset-row">
             <button type="button" class="preset-btn" data-preset="dawn">새벽/심야 (차분)</button>
             <button type="button" class="preset-btn active" data-preset="day">평상시 산책 (자연)</button>
@@ -206,11 +254,11 @@
 
         <div class="ctrl-grid">
           <div class="ctrl-field">
-            <label for="cfg-active-walkers">동시 걷는 가상 팬 (명)</label>
+            <label for="cfg-active-walkers">동시 걷는 가상 팬 평균 (명)</label>
             <input type="number" id="cfg-active-walkers" min="1" max="150" value="18" />
           </div>
           <div class="ctrl-field">
-            <label for="cfg-new-fans-per-hour">시간당 신규 팬 유입 (명/h)</label>
+            <label for="cfg-new-fans-per-hour">시간당 신규 팬 평균 (명/h)</label>
             <input type="number" id="cfg-new-fans-per-hour" min="0" max="500" value="24" />
           </div>
           <div class="ctrl-field">
@@ -218,19 +266,45 @@
             <input type="number" id="cfg-steps-per-person-hour" min="500" max="6000" step="100" value="3600" />
           </div>
           <div class="ctrl-field">
-            <label for="cfg-focus-star">집중 응원 부스트 가수 (선택)</label>
+            <label for="cfg-focus-star">자연 부스트 가수 (선택)</label>
             <select id="cfg-focus-star">
-              <option value="auto">자동 (팬덤 비중 + 순위 역전)</option>
+              <option value="auto">자동 (팬덤 비중 + 역전 파동)</option>
             </select>
           </div>
         </div>
 
         <p class="stat-compare-note">
-          ※ 50~70대 1인 기준: 실내·가벼운 산책 약 2,000~3,500보/h, 활기찬 파워워킹 최대 약 5,500~6,000보/h(분당 90~100보) 한도 내에서 자연 변동합니다.
+          ※ 전송 간격(1.5~8.5초), 유입 팬(0~4명 군집 유입), 걸음 편차(0.25~2.1배)가 모두 무작위로 변동합니다.
         </p>
       </section>
 
-      <!-- 2. 실제 데이터 vs 더미(시뮬레이션) 데이터 분리 현황 -->
+      <!-- 2. 특정 가수 목표 순위 즉시 조정 -->
+      <section class="glass-panel" style="gap: 8px;">
+        <div class="ranking-top">
+          <h2 class="section-heading">가수 목표 순위 즉시 조정</h2>
+          <span class="hint-inline">현재 순위 계산 후 더미 걸음 자동 보정</span>
+        </div>
+        <div class="rank-adjust-row">
+          <select id="adj-star-select" aria-label="순위 조정할 가수 선택"></select>
+          <select id="adj-target-rank" aria-label="목표 순위 선택">
+            <option value="1">1위 만들기</option>
+            <option value="2">2위 만들기</option>
+            <option value="3">3위 만들기</option>
+            <option value="4">4위 만들기</option>
+            <option value="5">5위 만들기</option>
+            <option value="6">6위 만들기</option>
+            <option value="7">7위 만들기</option>
+            <option value="8">8위 만들기</option>
+            <option value="9">9위 만들기</option>
+            <option value="10">10위 (TOP10 턱걸이)</option>
+            <option value="12">12위 만들기</option>
+            <option value="15">15위 만들기</option>
+          </select>
+          <button type="button" id="adj-rank-apply-btn" class="btn-rank-apply">순위 적용</button>
+        </div>
+      </section>
+
+      <!-- 3. 실제 데이터 vs 더미 데이터 현황 & 일괄 초기화 -->
       <section class="glass-panel" style="gap: 9px;">
         <div class="ranking-top">
           <h2 class="section-heading">실제 vs 더미 데이터 현황</h2>
@@ -266,21 +340,19 @@
             <strong id="stat-top1-steps" class="m-val">0</strong>
           </div>
           <div class="metric-cell">
-            <span class="m-label">시간당 예상유입</span>
-            <strong id="stat-est-fans-hr" class="m-val">24명/h</strong>
+            <span class="m-label">시간당 평균유입</span>
+            <strong id="stat-est-fans-hr" class="m-val">~24명/h</strong>
           </div>
           <div class="metric-cell accent">
-            <span class="m-label">시간당 예상걸음</span>
-            <strong id="stat-est-steps-hr" class="m-val">6.4만/h</strong>
+            <span class="m-label">시간당 평균걸음</span>
+            <strong id="stat-est-steps-hr" class="m-val">~6.4만/h</strong>
           </div>
         </div>
 
-        <!-- 실시간 동작 로그 -->
         <div id="ctrl-activity-log" class="log-box" aria-live="polite">
-          <div>컨트롤 패널 준비 완료. 스위치를 켜면 시뮬레이션이 시작됩니다.</div>
+          <div>컨트롤 패널 v49 준비 완료. 스위치를 켜면 불규칙 시뮬레이션이 시작됩니다.</div>
         </div>
 
-        <!-- 원클릭 더미 데이터 걷어내기 -->
         <button type="button" id="purge-sim-btn" class="btn-danger-muted">
           더미 데이터 일괄 삭제 (실제 유저 기록 100% 보존)
         </button>
@@ -290,7 +362,7 @@
 
   <div id="toast" class="toast hidden" role="status"></div>
 
-  <script src="./singers.js?v=36&t=202612081054"></script>
-  <script src="./admin.js?v=36&t=202612081054"></script>
+  <script src="./singers.js?v=36&t=202612081115"></script>
+  <script src="./admin.js?v=36&t=202612081115"></script>
 </body>
 </html>

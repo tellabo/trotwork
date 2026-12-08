@@ -1,14 +1,12 @@
 (() => {
   const FIREBASE_DB_URL = "https://trotwork-22604-default-rtdb.asia-southeast1.firebasedatabase.app";
-  const SIM_CONFIG_KEY = "trotwork_v48_sim_config";
-  const TICK_INTERVAL_MS = 3200; // 3.2초 주기로 자연스러운 비정형 걸음 전송
+  const SIM_CONFIG_KEY = "trotwork_v49_sim_config";
 
   const singersList =
     typeof TROT_SINGERS !== "undefined" && Array.isArray(TROT_SINGERS) && TROT_SINGERS.length > 0
       ? TROT_SINGERS
       : [{ id: "lim-young-woong", name: "임영웅" }];
 
-  // 팬덤 체급별 기본 가중치 (상위권 화력 + 중하위권 추격 역전 드라마 반영)
   const SINGER_WEIGHTS = {
     "lim-young-woong": 22,
     "kim-yong-bin": 15,
@@ -50,6 +48,10 @@
   const focusStarSelect = document.getElementById("cfg-focus-star");
   const presetBtns = Array.from(document.querySelectorAll(".preset-btn"));
 
+  const adjStarSelect = document.getElementById("adj-star-select");
+  const adjTargetRankSelect = document.getElementById("adj-target-rank");
+  const adjRankApplyBtn = document.getElementById("adj-rank-apply-btn");
+
   const statRealFansEl = document.getElementById("stat-real-fans");
   const statSimFansEl = document.getElementById("stat-sim-fans");
   const statRealStepsEl = document.getElementById("stat-real-steps");
@@ -63,16 +65,8 @@
   const toastEl = document.getElementById("toast");
 
   let isRunning = false;
-  let tickTimerId = null;
-  let fanCarry = 0;
+  let nextTickTimeoutId = null;
   let seq = 0;
-  let lastSnapshot = {
-    singers: {},
-    stepLogs: {},
-    visitors: {},
-    simStepLogs: {},
-    simVisitors: {}
-  };
 
   function getDateKeys() {
     const now = new Date();
@@ -108,7 +102,7 @@
     toastEl.textContent = msg;
     toastEl.classList.remove("hidden");
     clearTimeout(showToast._tid);
-    showToast._tid = setTimeout(() => toastEl.classList.add("hidden"), 2200);
+    showToast._tid = setTimeout(() => toastEl.classList.add("hidden"), 2400);
   }
 
   function appendLog(text) {
@@ -120,20 +114,31 @@
     const row = document.createElement("div");
     row.textContent = `[${hh}:${mm}:${ss}] ${text}`;
     activityLogEl.prepend(row);
-    while (activityLogEl.children.length > 35) {
+    while (activityLogEl.children.length > 40) {
       activityLogEl.removeChild(activityLogEl.lastChild);
     }
   }
 
-  function populateFocusSelect() {
-    if (!focusStarSelect) return;
+  function populateSingerDropdowns() {
     const sorted = [...singersList].sort((a, b) => String(a.name).localeCompare(String(b.name), "ko-KR"));
-    sorted.forEach((s) => {
-      const opt = document.createElement("option");
-      opt.value = s.id;
-      opt.textContent = `${s.name} 집중 부스트`;
-      focusStarSelect.appendChild(opt);
-    });
+    if (focusStarSelect) {
+      sorted.forEach((s) => {
+        const opt = document.createElement("option");
+        opt.value = s.id;
+        opt.textContent = `${s.name} 자연 부스트`;
+        focusStarSelect.appendChild(opt);
+      });
+    }
+    if (adjStarSelect) {
+      adjStarSelect.innerHTML = "";
+      sorted.forEach((s) => {
+        const opt = document.createElement("option");
+        opt.value = s.id;
+        opt.textContent = s.name;
+        if (s.id === "lim-young-woong") opt.selected = true;
+        adjStarSelect.appendChild(opt);
+      });
+    }
   }
 
   function saveConfig() {
@@ -158,7 +163,7 @@
       if (raw.activeWalkers) activeWalkersInput.value = raw.activeWalkers;
       if (raw.newFansPerHour !== undefined) newFansInput.value = raw.newFansPerHour;
       if (raw.stepsPerPersonHour) stepsPerHourInput.value = raw.stepsPerPersonHour;
-      if (raw.focusStar) focusStarSelect.value = raw.focusStar;
+      if (raw.focusStar && focusStarSelect) focusStarSelect.value = raw.focusStar;
     } catch (_) {}
     updateEstimateLabels();
   }
@@ -166,22 +171,21 @@
   function updateEstimateLabels() {
     const walkers = Math.max(1, Math.min(150, Number(activeWalkersInput.value || 18)));
     const newFans = Math.max(0, Math.min(500, Number(newFansInput.value || 24)));
-    // 50~70대 1인당 시간당 최대 6,000보 상한 엄격 적용
     const perPerson = Math.max(500, Math.min(6000, Number(stepsPerHourInput.value || 3600)));
 
-    if (statEstFansHrEl) statEstFansHrEl.textContent = `${newFans.toLocaleString("ko-KR")}명/h`;
-    if (statEstStepsHrEl) statEstStepsHrEl.textContent = `${formatCompact(walkers * perPerson)}/h`;
+    if (statEstFansHrEl) statEstFansHrEl.textContent = `~${newFans.toLocaleString("ko-KR")}명/h`;
+    if (statEstStepsHrEl) statEstStepsHrEl.textContent = `~${formatCompact(walkers * perPerson)}/h`;
   }
 
   function pickWeightedSinger() {
-    const focus = focusStarSelect.value;
-    if (focus && focus !== "auto" && Math.random() < 0.45) {
+    const focus = focusStarSelect ? focusStarSelect.value : "auto";
+    if (focus && focus !== "auto" && Math.random() < 0.42) {
       const found = singersList.find((s) => s.id === focus);
       if (found) return found;
     }
 
-    // 15% 확률로 중위권 다크호스 역전 추격 이벤트 발생
-    if (Math.random() < 0.15) {
+    // 18% 확률로 중하위권 다크호스 역전 추격 파동
+    if (Math.random() < 0.18) {
       const idx = Math.floor(Math.random() * singersList.length);
       return singersList[idx];
     }
@@ -199,38 +203,72 @@
     return singersList[0];
   }
 
-  async function runSimulationTick() {
+  // 포아송 확률 기반 군집 유입 계산 (일정한 간격 배제, 0명~4명 랜덤 편차)
+  function sampleIrregularFanArrivals(expectedLambda) {
+    if (expectedLambda <= 0) return 0;
+    // Knuth Poisson sampling
+    const L = Math.exp(-Math.min(expectedLambda, 10));
+    let k = 0;
+    let p = 1;
+    do {
+      k += 1;
+      p *= Math.random();
+    } while (p > L && k < 8);
+    let count = Math.max(0, k - 1);
+
+    // 12% 확률로 단톡방/팬카페 링크 공유 효과(1~3명 동시 유입) 발생
+    if (count > 0 && Math.random() < 0.12) {
+      count += 1 + Math.floor(Math.random() * 2);
+    }
+    return count;
+  }
+
+  function scheduleNextIrregularTick() {
+    if (!isRunning) return;
+    // 1.5초 ~ 8.5초 사이 완전히 비정형 대기 시간
+    const randomDelayMs = Math.round(1500 + Math.random() * 7000);
+    nextTickTimeoutId = setTimeout(() => {
+      runSimulationTick(randomDelayMs);
+    }, randomDelayMs);
+  }
+
+  async function runSimulationTick(elapsedMs) {
     if (!isRunning) return;
 
-    const walkers = Math.max(1, Math.min(150, Number(activeWalkersInput.value || 18)));
+    const walkersAvg = Math.max(1, Math.min(150, Number(activeWalkersInput.value || 18)));
     const newFansPerHour = Math.max(0, Math.min(500, Number(newFansInput.value || 24)));
-    const perPersonHour = Math.max(500, Math.min(6000, Number(stepsPerHourInput.value || 3600)));
+    const perPersonHourAvg = Math.max(500, Math.min(6000, Number(stepsPerHourInput.value || 3600)));
 
-    const tickSec = TICK_INTERVAL_MS / 1000;
-    // 시간당 총 예상 걸음을 틱 단위로 환산 + 0.65~1.35 자연 난수 변동 (50~70대 보폭 리듬)
-    const expectedTickSteps = (walkers * perPersonHour * tickSec) / 3600;
-    const jitter = 0.65 + Math.random() * 0.7;
-    const totalTickSteps = Math.max(2, Math.round(expectedTickSteps * jitter));
+    const elapsedSec = Math.max(1.5, Number(elapsedMs || 4000) / 1000);
 
-    // 한 틱에 2~4명의 가상 팬이 각자 다른 가수에게 걸음을 보태는 형태로 분산
-    const batchCount = Math.min(4, Math.max(1, Math.round(walkers / 8)));
+    // 동시 보행 인원도 순간적으로 평균의 40% ~ 165% 사이로 출렁임
+    const instantWalkers = Math.max(1, walkersAvg * (0.4 + Math.random() * 1.25));
+    // 1인당 보행 속도도 50~70대 개인차(0.55배 느긋함 ~ 1.45배 활기참, 최대 6,000보/h 제한) 반영
+    const instantSpeed = Math.min(6000, perPersonHourAvg * (0.55 + Math.random() * 0.9));
+
+    const baseExpectedSteps = (instantWalkers * instantSpeed * elapsedSec) / 3600;
+    // 틱 편차 0.25배(잠잠한 구간) ~ 2.1배(집중 응원 구간)
+    const waveMultiplier = 0.25 + Math.pow(Math.random(), 1.15) * 1.85;
+    const totalTickSteps = Math.max(1, Math.round(baseExpectedSteps * waveMultiplier));
+
+    // 한 번에 1~5명의 가상 팬에게 비균등 분배
+    const batchCount = Math.min(5, Math.max(1, 1 + Math.floor(Math.random() * 4)));
     const keys = getDateKeys();
     const requests = [];
     const logSummary = [];
 
     let remainSteps = totalTickSteps;
     for (let i = 0; i < batchCount; i += 1) {
-      const share = i === batchCount - 1
-        ? remainSteps
-        : Math.max(1, Math.round((remainSteps / (batchCount - i)) * (0.7 + Math.random() * 0.6)));
+      if (remainSteps <= 0) break;
+      const ratio = i === batchCount - 1 ? 1 : (0.15 + Math.random() * 0.65);
+      const share = Math.max(1, Math.round(remainSteps * ratio));
       remainSteps = Math.max(0, remainSteps - share);
-      if (share <= 0) continue;
 
       const singer = pickWeightedSinger();
       seq += 1;
       const logKey = `sim_${Date.now()}_${seq}_${Math.random().toString(36).slice(2, 6)}`;
       const payload = {
-        uid: `sim_fan_${(seq % Math.max(10, walkers)) + 1}`,
+        uid: `sim_fan_${Math.floor(Math.random() * Math.max(15, walkersAvg * 2)) + 1}`,
         steps: share,
         dayKey: keys.dayKey,
         weekKey: keys.weekKey,
@@ -249,13 +287,11 @@
       logSummary.push(`${singer.name} +${share}보`);
     }
 
-    // 시간당 신규 팬 유입 계산 (소수 누적 후 1명 단위로 simVisitors에 기록)
-    fanCarry += (newFansPerHour * tickSec) / 3600;
-    let addedFans = 0;
-    while (fanCarry >= 1) {
-      fanCarry -= 1;
-      addedFans += 1;
-      const vid = `sim_visitor_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+    // 불규칙 포아송 유저 유입
+    const expectedFanLambda = (newFansPerHour * elapsedSec) / 3600;
+    const addedFans = sampleIrregularFanArrivals(expectedFanLambda);
+    for (let f = 0; f < addedFans; f += 1) {
+      const vid = `sim_visitor_${Date.now().toString(36)}_${f}_${Math.random().toString(36).slice(2, 7)}`;
       requests.push(
         fetch(`${FIREBASE_DB_URL}/simVisitors/${encodeURIComponent(vid)}.json`, {
           method: "PUT",
@@ -268,16 +304,20 @@
     try {
       await Promise.all(requests);
       if (syncHintEl) {
-        syncHintEl.textContent = "시뮬레이터 실시간 전송 중";
+        syncHintEl.textContent = "실시간 불규칙 전송 중";
         syncHintEl.classList.add("sync-ok");
       }
       const fanTxt = addedFans > 0 ? ` · 신규 팬 +${addedFans}명` : "";
-      appendLog(`${logSummary.join(", ")}${fanTxt}`);
+      appendLog(`(${elapsedSec.toFixed(1)}s 간격) ${logSummary.join(", ")}${fanTxt}`);
       await refreshStats();
     } catch (_) {
       if (syncHintEl) {
         syncHintEl.textContent = "전송 재시도 중...";
         syncHintEl.classList.remove("sync-ok");
+      }
+    } finally {
+      if (isRunning) {
+        scheduleNextIrregularTick();
       }
     }
   }
@@ -300,71 +340,79 @@
     return { total, perStar };
   }
 
+  async function fetchFullLeaderboard() {
+    const t = Date.now();
+    const [singersRes, stepLogsRes, visitorsRes, simLogsRes, simVisitorsRes] = await Promise.all([
+      fetch(`${FIREBASE_DB_URL}/singers.json?t=${t}`, { cache: "no-store" }),
+      fetch(`${FIREBASE_DB_URL}/stepLogs.json?t=${t}`, { cache: "no-store" }),
+      fetch(`${FIREBASE_DB_URL}/visitors.json?t=${t}`, { cache: "no-store" }),
+      fetch(`${FIREBASE_DB_URL}/simStepLogs.json?t=${t}`, { cache: "no-store" }),
+      fetch(`${FIREBASE_DB_URL}/simVisitors.json?t=${t}`, { cache: "no-store" })
+    ]);
+
+    const [singersData, stepLogsData, visitorsData, simLogsData, simVisitorsData] = await Promise.all([
+      singersRes.json(),
+      stepLogsRes.json(),
+      visitorsRes.json(),
+      simLogsRes.json(),
+      simVisitorsRes.json()
+    ]);
+
+    const snap = {
+      singers: singersData || {},
+      stepLogs: stepLogsData || {},
+      visitors: visitorsData || {},
+      simStepLogs: simLogsData || {},
+      simVisitors: simVisitorsData || {}
+    };
+
+    const legacyPerStar = {};
+    let legacyRealSteps = 0;
+    Object.entries(snap.singers).forEach(([sid, val]) => {
+      const tot = Math.max(0, Math.floor(Number((val && val.total) || 0)));
+      legacyPerStar[sid] = tot;
+      legacyRealSteps += tot;
+    });
+
+    const realLogAgg = sumAllLogs(snap.stepLogs);
+    const simLogAgg = sumAllLogs(snap.simStepLogs);
+
+    const ranked = singersList.map((s) => {
+      const combined =
+        Number(legacyPerStar[s.id] || 0) +
+        Number(realLogAgg.perStar[s.id] || 0) +
+        Number(simLogAgg.perStar[s.id] || 0);
+      return {
+        id: s.id,
+        name: s.name,
+        totalSteps: combined
+      };
+    });
+
+    ranked.sort((a, b) => b.totalSteps - a.totalSteps);
+
+    return {
+      snap,
+      ranked,
+      realFans: Object.keys(snap.visitors).length,
+      simFans: Object.keys(snap.simVisitors).length,
+      totalRealSteps: legacyRealSteps + realLogAgg.total,
+      totalSimSteps: simLogAgg.total
+    };
+  }
+
   async function refreshStats() {
     try {
-      const t = Date.now();
-      const [singersRes, stepLogsRes, visitorsRes, simLogsRes, simVisitorsRes] = await Promise.all([
-        fetch(`${FIREBASE_DB_URL}/singers.json?t=${t}`, { cache: "no-store" }),
-        fetch(`${FIREBASE_DB_URL}/stepLogs.json?t=${t}`, { cache: "no-store" }),
-        fetch(`${FIREBASE_DB_URL}/visitors.json?t=${t}`, { cache: "no-store" }),
-        fetch(`${FIREBASE_DB_URL}/simStepLogs.json?t=${t}`, { cache: "no-store" }),
-        fetch(`${FIREBASE_DB_URL}/simVisitors.json?t=${t}`, { cache: "no-store" })
-      ]);
+      const data = await fetchFullLeaderboard();
 
-      const [singersData, stepLogsData, visitorsData, simLogsData, simVisitorsData] = await Promise.all([
-        singersRes.json(),
-        stepLogsRes.json(),
-        visitorsRes.json(),
-        simLogsRes.json(),
-        simVisitorsRes.json()
-      ]);
+      if (statRealFansEl) statRealFansEl.textContent = `${data.realFans.toLocaleString("ko-KR")}명`;
+      if (statSimFansEl) statSimFansEl.textContent = `${data.simFans.toLocaleString("ko-KR")}명`;
+      if (statRealStepsEl) statRealStepsEl.textContent = formatCompact(data.totalRealSteps);
+      if (statSimStepsEl) statSimStepsEl.textContent = formatCompact(data.totalSimSteps);
 
-      lastSnapshot = {
-        singers: singersData || {},
-        stepLogs: stepLogsData || {},
-        visitors: visitorsData || {},
-        simStepLogs: simLogsData || {},
-        simVisitors: simVisitorsData || {}
-      };
-
-      const realFans = Object.keys(lastSnapshot.visitors).length;
-      const simFans = Object.keys(lastSnapshot.simVisitors).length;
-
-      let legacyRealSteps = 0;
-      const legacyPerStar = {};
-      Object.entries(lastSnapshot.singers).forEach(([sid, val]) => {
-        const tot = Math.max(0, Math.floor(Number((val && val.total) || 0)));
-        legacyRealSteps += tot;
-        legacyPerStar[sid] = tot;
-      });
-
-      const realLogAgg = sumAllLogs(lastSnapshot.stepLogs);
-      const simLogAgg = sumAllLogs(lastSnapshot.simStepLogs);
-
-      const totalRealSteps = legacyRealSteps + realLogAgg.total;
-      const totalSimSteps = simLogAgg.total;
-
-      if (statRealFansEl) statRealFansEl.textContent = `${realFans.toLocaleString("ko-KR")}명`;
-      if (statSimFansEl) statSimFansEl.textContent = `${simFans.toLocaleString("ko-KR")}명`;
-      if (statRealStepsEl) statRealStepsEl.textContent = formatCompact(totalRealSteps);
-      if (statSimStepsEl) statSimStepsEl.textContent = formatCompact(totalSimSteps);
-
-      // 통합 1위 계산
-      let topStar = singersList[0];
-      let topScore = -1;
-      singersList.forEach((s) => {
-        const combined =
-          Number(legacyPerStar[s.id] || 0) +
-          Number(realLogAgg.perStar[s.id] || 0) +
-          Number(simLogAgg.perStar[s.id] || 0);
-        if (combined > topScore) {
-          topScore = combined;
-          topStar = s;
-        }
-      });
-
-      if (statTop1NameEl) statTop1NameEl.textContent = topScore > 0 ? topStar.name : "-";
-      if (statTop1StepsEl) statTop1StepsEl.textContent = formatCompact(Math.max(0, topScore));
+      const topStar = data.ranked[0];
+      if (statTop1NameEl) statTop1NameEl.textContent = topStar && topStar.totalSteps > 0 ? topStar.name : "-";
+      if (statTop1StepsEl) statTop1StepsEl.textContent = formatCompact(topStar ? topStar.totalSteps : 0);
 
       if (!isRunning && syncHintEl) {
         syncHintEl.textContent = "실시간 현황 동기화 완료";
@@ -374,6 +422,81 @@
       if (syncHintEl) {
         syncHintEl.textContent = "DB 연결 확인 필요";
         syncHintEl.classList.remove("sync-ok");
+      }
+    }
+  }
+
+  // 특정 가수를 목표 순위(1위~15위)로 즉시 조정 (부족한 걸음수 + 자연스러운 여유 마진을 simStepLogs에 보정)
+  async function applyTargetRankForSinger() {
+    if (!adjStarSelect || !adjTargetRankSelect) return;
+    const starId = adjStarSelect.value;
+    const targetRank = Math.max(1, Math.min(singersList.length, Number(adjTargetRankSelect.value || 1)));
+    const targetSinger = singersList.find((s) => s.id === starId);
+    if (!targetSinger) return;
+
+    if (adjRankApplyBtn) {
+      adjRankApplyBtn.disabled = true;
+      adjRankApplyBtn.textContent = "조정 중...";
+    }
+
+    try {
+      const data = await fetchFullLeaderboard();
+      const others = data.ranked.filter((item) => item.id !== starId);
+      const currentObj = data.ranked.find((item) => item.id === starId) || { totalSteps: 0 };
+      const currentSteps = currentObj.totalSteps;
+
+      // 목표 순위 바로 앞(targetRank - 1번째) 경쟁자의 점수를 넘어서도록 계산
+      const rivalIndex = targetRank - 1;
+      const rivalSteps = others[rivalIndex] ? others[rivalIndex].totalSteps : 0;
+
+      if (currentSteps > rivalSteps && (targetRank === 1 || currentSteps <= (others[rivalIndex - 1]?.totalSteps ?? Infinity))) {
+        showToast(`${targetSinger.name}님은 이미 ${targetRank}위입니다`);
+        appendLog(`${targetSinger.name} 이미 ${targetRank}위 상태 (${formatCompact(currentSteps)}보)`);
+        return;
+      }
+
+      if (currentSteps > rivalSteps && targetRank > 1) {
+        showToast(`${targetSinger.name}님이 이미 ${targetRank}위보다 높은 순위입니다`);
+        appendLog(`${targetSinger.name} 현재 상위권 유지 중 — 걸음 차감 없이 유지`);
+        return;
+      }
+
+      // 경쟁자보다 15 ~ 85보 정도 자연스럽게 앞서도록 더미 걸음 보정
+      const naturalMargin = 15 + Math.floor(Math.random() * 71);
+      const neededDelta = Math.max(naturalMargin, rivalSteps - currentSteps + naturalMargin);
+
+      const keys = getDateKeys();
+      seq += 1;
+      const logKey = `sim_rank_${Date.now()}_${seq}`;
+      const payload = {
+        uid: "sim_rank_adjuster",
+        steps: neededDelta,
+        dayKey: keys.dayKey,
+        weekKey: keys.weekKey,
+        monthKey: keys.monthKey,
+        ts: Date.now(),
+        isSim: true
+      };
+
+      const res = await fetch(
+        `${FIREBASE_DB_URL}/simStepLogs/${encodeURIComponent(starId)}/${encodeURIComponent(logKey)}.json`,
+        {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        }
+      );
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+      appendLog(`[순위 조정] ${targetSinger.name} → ${targetRank}위 달성 (+${neededDelta.toLocaleString("ko-KR")}보 보정)`);
+      showToast(`${targetSinger.name} ${targetRank}위로 반영되었습니다!`);
+      await refreshStats();
+    } catch (_) {
+      showToast("순위 조정 중 네트워크 오류가 발생했습니다");
+    } finally {
+      if (adjRankApplyBtn) {
+        adjRankApplyBtn.disabled = false;
+        adjRankApplyBtn.textContent = "순위 적용";
       }
     }
   }
@@ -389,25 +512,24 @@
     }
     if (statusTitleEl) {
       statusTitleEl.textContent = isRunning
-        ? "시뮬레이션 ON (가상 팬 · 걸음 실시간 누적 중)"
+        ? "시뮬레이션 ON (불규칙 가상 팬 · 걸음 누적 중)"
         : "시뮬레이션 OFF (실제 유저 데이터만 누적)";
     }
     if (statusDescEl) {
       statusDescEl.textContent = isRunning
-        ? "이 창이 열려 있는 동안 설정된 속도로 순위와 팬 수가 동적으로 움직입니다."
+        ? "이 창이 열려 있는 동안 1.5~8.5초 랜덤 주기로 순위와 팬 수가 자연스럽게 움직입니다."
         : "가상 생성이 중단되었습니다. 실제 접속자의 걸음만 정상 기록됩니다.";
     }
 
-    if (tickTimerId) {
-      clearInterval(tickTimerId);
-      tickTimerId = null;
+    if (nextTickTimeoutId) {
+      clearTimeout(nextTickTimeoutId);
+      nextTickTimeoutId = null;
     }
 
     if (isRunning) {
-      appendLog("시뮬레이션 ON — 가상 팬 보행 시작");
+      appendLog("시뮬레이션 ON — 불규칙 보행·유입 시작");
       showToast("시뮬레이션 ON");
-      runSimulationTick();
-      tickTimerId = setInterval(runSimulationTick, TICK_INTERVAL_MS);
+      runSimulationTick(3000);
     } else {
       appendLog("시뮬레이션 OFF — 실제 유저 모드");
       showToast("시뮬레이션 OFF");
@@ -415,8 +537,16 @@
   }
 
   if (masterSwitchBtn) {
-    masterSwitchBtn.addEventListener("click", () => {
+    masterSwitchBtn.addEventListener("click", (e) => {
+      e.preventDefault();
       setSimulationState(!isRunning);
+    });
+  }
+
+  if (adjRankApplyBtn) {
+    adjRankApplyBtn.addEventListener("click", (e) => {
+      e.preventDefault();
+      applyTargetRankForSinger();
     });
   }
 
@@ -465,7 +595,7 @@
     });
   }
 
-  populateFocusSelect();
+  populateSingerDropdowns();
   loadConfig();
   refreshStats();
   setInterval(refreshStats, 5000);
