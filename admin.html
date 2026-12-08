@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>트로트워크 컨트롤 패널 v51</title>
+  <title>트로트워크 컨트롤 패널 v53</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=50&t=202612081125" />
+  <link rel="stylesheet" href="./style.css?v=50&t=202612081151" />
   <style>
     .ctrl-header {
       display: flex;
@@ -210,6 +210,123 @@
       line-height: 1.4;
       margin: 0;
     }
+    .preview-compare-box {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 179, 71, 0.34);
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .preview-compare-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .preview-compare-head strong {
+      font-size: 12px;
+      font-weight: 900;
+      color: var(--gold-soft);
+    }
+    .preview-compare-head span {
+      font-size: 10px;
+      color: var(--text-sub);
+    }
+    .preview-cols {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+    }
+    .preview-col-card {
+      background: rgba(0, 0, 0, 0.34);
+      border: 1px solid var(--border-hairline);
+      border-radius: 9px;
+      padding: 7px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .preview-col-card.real-only {
+      border-color: rgba(110, 231, 183, 0.35);
+      background: rgba(16, 42, 34, 0.34);
+    }
+    .preview-col-title {
+      font-size: 10.5px;
+      font-weight: 900;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .preview-col-card.real-only .preview-col-title {
+      color: #6ee7b7;
+    }
+    .preview-col-sub {
+      font-size: 10px;
+      color: var(--text-sub);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      padding-bottom: 4px;
+      margin-bottom: 2px;
+    }
+    .preview-rank-list {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .preview-rank-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      font-size: 11px;
+      line-height: 1.3;
+    }
+    .preview-rank-row .pr-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: #f4f4f5;
+      font-weight: 700;
+    }
+    .preview-rank-row .pr-idx {
+      font-family: 'Montserrat', sans-serif;
+      font-size: 10px;
+      font-weight: 900;
+      color: var(--gold-soft);
+      width: 14px;
+      flex-shrink: 0;
+    }
+    .preview-col-card.real-only .preview-rank-row .pr-idx {
+      color: #6ee7b7;
+    }
+    .preview-rank-row .pr-val {
+      font-family: 'Montserrat', sans-serif;
+      font-size: 10.5px;
+      font-weight: 800;
+      color: var(--text-sub);
+      flex-shrink: 0;
+    }
+    .preview-diff-tag {
+      font-size: 9.5px;
+      font-weight: 800;
+      padding: 0 3px;
+      border-radius: 4px;
+    }
+    .preview-diff-up {
+      color: #6ee7b7;
+    }
+    .preview-diff-down {
+      color: #fda4af;
+    }
+    .preview-diff-same {
+      color: var(--text-dim);
+    }
   </style>
 </head>
 <body>
@@ -236,7 +353,7 @@
             <text x="33" y="22.5" fill="url(#ogCtrlLogoGrad)" font-family="'Noto Sans KR', sans-serif" font-size="18" font-weight="900" letter-spacing="-0.6">트로트워크</text>
             <text x="122" y="21.5" fill="#ffd98e" font-family="'Noto Sans KR', sans-serif" font-size="13" font-weight="800">컨트롤 패널</text>
           </svg>
-          <span class="version-inline-badge">v51</span>
+          <span class="version-inline-badge">v53</span>
         </div>
         <a href="./index.html" class="ctrl-link-btn" target="_blank" rel="noopener">메인 ↗</a>
       </header>
@@ -357,8 +474,33 @@
           </div>
         </div>
 
+        <div class="preview-compare-box" aria-label="더미 삭제 전후 미리보기">
+          <div class="preview-compare-head">
+            <strong>더미 삭제 전 vs 후 미리보기 (DB 변경 없음)</strong>
+            <span id="preview-rank-shift-summary">TOP 10 비교 계산 중</span>
+          </div>
+          <div class="preview-cols">
+            <div class="preview-col-card">
+              <div class="preview-col-title">
+                <span>현재 유지 (실제+더미)</span>
+                <span id="preview-combined-meta">0명 · 0</span>
+              </div>
+              <div class="preview-col-sub" id="preview-combined-top1">1위: -</div>
+              <div id="preview-combined-list" class="preview-rank-list"></div>
+            </div>
+            <div class="preview-col-card real-only">
+              <div class="preview-col-title">
+                <span>더미 삭제 시 (순수 실제)</span>
+                <span id="preview-real-meta">0명 · 0</span>
+              </div>
+              <div class="preview-col-sub" id="preview-real-top1">1위: -</div>
+              <div id="preview-real-list" class="preview-rank-list"></div>
+            </div>
+          </div>
+        </div>
+
         <div id="ctrl-activity-log" class="log-box" aria-live="polite">
-          <div>컨트롤 패널 v51 초기화 중...</div>
+          <div>컨트롤 패널 v53 초기화 중...</div>
         </div>
 
         <button type="button" id="purge-sim-btn" class="btn-danger-muted">
@@ -370,7 +512,7 @@
 
   <div id="toast" class="toast hidden" role="status"></div>
 
-  <script src="./singers.js?v=50&t=202612081125"></script>
-  <script src="./admin.js?v=50&t=202612081125"></script>
+  <script src="./singers.js?v=50&t=202612081151"></script>
+  <script src="./admin.js?v=50&t=202612081151"></script>
 </body>
 </html>

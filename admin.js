@@ -1,6 +1,6 @@
 (() => {
   const FIREBASE_DB_URL = "https://trotwork-22604-default-rtdb.asia-southeast1.firebasedatabase.app";
-  const SIM_CONFIG_KEY = "trotwork_v51_sim_config";
+  const SIM_CONFIG_KEY = "trotwork_v53_sim_config";
 
   const FALLBACK_SINGERS = [
     { id: "lim-young-woong", name: "임영웅" },
@@ -101,6 +101,13 @@
     const statTop1StepsEl = document.getElementById("stat-top1-steps");
     const statEstFansHrEl = document.getElementById("stat-est-fans-hr");
     const statEstStepsHrEl = document.getElementById("stat-est-steps-hr");
+    const previewShiftSummaryEl = document.getElementById("preview-rank-shift-summary");
+    const previewCombinedMetaEl = document.getElementById("preview-combined-meta");
+    const previewCombinedTop1El = document.getElementById("preview-combined-top1");
+    const previewCombinedListEl = document.getElementById("preview-combined-list");
+    const previewRealMetaEl = document.getElementById("preview-real-meta");
+    const previewRealTop1El = document.getElementById("preview-real-top1");
+    const previewRealListEl = document.getElementById("preview-real-list");
     const activityLogEl = document.getElementById("ctrl-activity-log");
     const purgeSimBtn = document.getElementById("purge-sim-btn");
     const toastEl = document.getElementById("toast");
@@ -423,27 +430,128 @@
       const simLogAgg = sumAllLogs(snap.simStepLogs);
 
       const ranked = singersList.map((s) => {
-        const combined =
+        const realOnly =
           Number(legacyPerStar[s.id] || 0) +
-          Number(realLogAgg.perStar[s.id] || 0) +
-          Number(simLogAgg.perStar[s.id] || 0);
+          Number(realLogAgg.perStar[s.id] || 0);
+        const simOnly = Number(simLogAgg.perStar[s.id] || 0);
         return {
           id: s.id,
           name: s.name,
-          totalSteps: combined
+          realSteps: realOnly,
+          simSteps: simOnly,
+          totalSteps: realOnly + simOnly
         };
       });
 
       ranked.sort((a, b) => b.totalSteps - a.totalSteps);
 
+      const realRanked = singersList
+        .map((s) => {
+          const realOnly =
+            Number(legacyPerStar[s.id] || 0) +
+            Number(realLogAgg.perStar[s.id] || 0);
+          return {
+            id: s.id,
+            name: s.name,
+            totalSteps: realOnly
+          };
+        })
+        .sort((a, b) => b.totalSteps - a.totalSteps);
+
       return {
         snap,
         ranked,
+        realRanked,
         realFans: Object.keys(snap.visitors).length,
         simFans: Object.keys(snap.simVisitors).length,
         totalRealSteps: legacyRealSteps + realLogAgg.total,
         totalSimSteps: simLogAgg.total
       };
+    }
+
+    function renderPreviewComparison(data) {
+      if (!previewCombinedListEl || !previewRealListEl) return;
+
+      const combinedTotalFans = data.realFans + data.simFans;
+      const combinedTotalSteps = data.totalRealSteps + data.totalSimSteps;
+      const combTop1 = data.ranked[0];
+      const realTop1 = data.realRanked[0];
+
+      if (previewCombinedMetaEl) {
+        previewCombinedMetaEl.textContent = `${combinedTotalFans.toLocaleString("ko-KR")}명 · ${formatCompact(combinedTotalSteps)}`;
+      }
+      if (previewRealMetaEl) {
+        previewRealMetaEl.textContent = `${data.realFans.toLocaleString("ko-KR")}명 · ${formatCompact(data.totalRealSteps)}`;
+      }
+      if (previewCombinedTop1El) {
+        previewCombinedTop1El.textContent =
+          combTop1 && combTop1.totalSteps > 0
+            ? `1위: ${combTop1.name} (${formatCompact(combTop1.totalSteps)})`
+            : "1위: -";
+      }
+      if (previewRealTop1El) {
+        previewRealTop1El.textContent =
+          realTop1 && realTop1.totalSteps > 0
+            ? `1위: ${realTop1.name} (${formatCompact(realTop1.totalSteps)})`
+            : "1위: -";
+      }
+
+      const combinedRankMap = {};
+      data.ranked.forEach((item, idx) => {
+        combinedRankMap[item.id] = item.totalSteps > 0 ? idx + 1 : 0;
+      });
+
+      let changedCount = 0;
+      data.realRanked.slice(0, 10).forEach((item, idx) => {
+        const realRank = item.totalSteps > 0 ? idx + 1 : 0;
+        const combRank = combinedRankMap[item.id] || 0;
+        if (realRank !== combRank) changedCount += 1;
+      });
+
+      if (previewShiftSummaryEl) {
+        if (data.totalSimSteps === 0 && data.simFans === 0) {
+          previewShiftSummaryEl.textContent = "더미 없음 (동일)";
+        } else if (changedCount === 0) {
+          previewShiftSummaryEl.textContent = "삭제 시 TOP10 순위 동일";
+        } else {
+          previewShiftSummaryEl.textContent = `삭제 시 TOP10 중 ${changedCount}명 순위 변동`;
+        }
+      }
+
+      previewCombinedListEl.innerHTML = "";
+      data.ranked.slice(0, 10).forEach((item, idx) => {
+        const rankNum = item.totalSteps > 0 ? idx + 1 : 0;
+        const row = document.createElement("div");
+        row.className = "preview-rank-row";
+        row.innerHTML = `
+          <span class="pr-left"><span class="pr-idx">${rankNum}</span>${item.name}</span>
+          <span class="pr-val">${formatCompact(item.totalSteps)}</span>
+        `;
+        previewCombinedListEl.appendChild(row);
+      });
+
+      previewRealListEl.innerHTML = "";
+      data.realRanked.slice(0, 10).forEach((item, idx) => {
+        const realRank = item.totalSteps > 0 ? idx + 1 : 0;
+        const combRank = combinedRankMap[item.id] || 0;
+        let badgeHtml = `<span class="preview-diff-tag preview-diff-same">-</span>`;
+        if (realRank > 0 && combRank > 0 && realRank !== combRank) {
+          const diff = combRank - realRank;
+          badgeHtml =
+            diff > 0
+              ? `<span class="preview-diff-tag preview-diff-up">▲${diff}</span>`
+              : `<span class="preview-diff-tag preview-diff-down">▼${Math.abs(diff)}</span>`;
+        } else if (realRank > 0 && combRank === 0) {
+          badgeHtml = `<span class="preview-diff-tag preview-diff-up">NEW</span>`;
+        }
+        const row = document.createElement("div");
+        row.className = "preview-rank-row";
+        row.innerHTML = `
+          <span class="pr-left"><span class="pr-idx">${realRank}</span>${item.name} ${badgeHtml}</span>
+          <span class="pr-val">${formatCompact(item.totalSteps)}</span>
+        `;
+        previewRealListEl.appendChild(row);
+      });
     }
 
     async function refreshStats() {
@@ -458,6 +566,8 @@
         const topStar = data.ranked[0];
         if (statTop1NameEl) statTop1NameEl.textContent = topStar && topStar.totalSteps > 0 ? topStar.name : "-";
         if (statTop1StepsEl) statTop1StepsEl.textContent = formatCompact(topStar ? topStar.totalSteps : 0);
+
+        renderPreviewComparison(data);
 
         if (!isRunning && syncHintEl) {
           syncHintEl.textContent = "실시간 현황 동기화 완료";
@@ -648,7 +758,7 @@
 
     populateSingerDropdowns();
     loadConfig();
-    appendLog("컨트롤 패널 v51 준비 완료 (스위치 카드 또는 버튼 터치 시 즉시 작동)");
+    appendLog("컨트롤 패널 v53 준비 완료 (스위치 카드 또는 버튼 터치 시 즉시 작동)");
     refreshStats();
     setInterval(refreshStats, 5000);
   }

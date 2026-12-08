@@ -3,25 +3,25 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-    <title>트로트워크 - 내가수 걸음보태기 v51</title>
+    <title>트로트워크 - 내 가수 꽃길 걷기 v53</title>
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="트로트워크 - 내가수 걸음보태기" />
+  <meta property="og:title" content="트로트워크 - 내 가수 꽃길 걷기" />
   <meta property="og:description" content="매일 걷는 걸음으로 내 트로트 가수 순위를 올려주세요!" />
   <meta property="og:url" content="https://tellabo.github.io/trotwork/" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=36&t=202612081125" />
+  <link rel="stylesheet" href="./style.css?v=36&t=202612081151" />
 </head>
 <body>
   <div class="ambient-canvas">
     <main class="viewport-frame">
-      <!-- 상단 바: 로고 + 단일 버전 뱃지(v51) + 실시간 1위 요약 -->
+      <!-- 상단 바: 로고 + 단일 버전 뱃지(v53) + 실시간 1위 요약 -->
       <header class="top-bar">
         <div class="brand-lockup">
           <span id="brand-pulse-dot" class="pulse-dot" aria-hidden="true"></span>
-          <span class="brand-logo-wrap" aria-label="트로트워크 - 내가수 걸음보태기">
-            <svg class="trotwork-logo-svg" viewBox="0 0 278 34" width="234" height="29" role="img" aria-label="트로트워크 - 내가수 걸음보태기 로고">
+          <span class="brand-logo-wrap" aria-label="트로트워크 - 내 가수 꽃길 걷기">
+            <svg class="trotwork-logo-svg" viewBox="0 0 278 34" width="234" height="29" role="img" aria-label="트로트워크 - 내 가수 꽃길 걷기 로고">
               <defs>
                 <linearGradient id="ogLogoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
                   <stop offset="0%" stop-color="#ff6e0a" />
@@ -40,10 +40,10 @@
               <!-- 메인 타이틀 & 서브 태그 -->
               <text x="33" y="22.5" fill="url(#ogLogoGrad)" font-family="'Noto Sans KR', sans-serif" font-size="18.2" font-weight="900" letter-spacing="-0.7">트로트워크</text>
               <line x1="118" y1="10" x2="118" y2="24" stroke="rgba(255,179,71,0.45)" stroke-width="1.3" />
-              <text x="125" y="21.5" fill="#ffd98e" font-family="'Noto Sans KR', sans-serif" font-size="13.5" font-weight="800" letter-spacing="-0.4">내가수 걸음보태기</text>
+              <text x="125" y="21.5" fill="#ffd98e" font-family="'Noto Sans KR', sans-serif" font-size="13.5" font-weight="800" letter-spacing="-0.4">내 가수 꽃길 걷기</text>
             </svg>
           </span>
-          <span id="app-version-badge" class="version-inline-badge" title="현재 앱 버전">v51</span>
+          <span id="app-version-badge" class="version-inline-badge" title="현재 앱 버전">v53</span>
         </div>
         <span class="no1-inline-chip" title="실시간 전체 1위">
           👑 <strong id="leader-star-name">-</strong> <em id="leader-star-steps">0</em>
@@ -89,7 +89,7 @@
       <!-- 2. 내 응원 스타 선택 & 걸음 현황 + 만보기 컨트롤 + 트로트워크 공유하기 + 함께 걸은 팬들 -->
       <section class="glass-panel hero-panel" aria-label="내 응원 스타 걸음 현황">
         <div class="picker-bar">
-          <label for="star-select" class="picker-label">응원 가수</label>
+          <label for="star-select" class="picker-label">내 가수</label>
           <div class="picker-control-wrap">
             <select id="star-select" class="native-singer-select" aria-label="응원 가수 선택"></select>
             <button type="button" id="star-picker-trigger" class="select-btn-box" aria-expanded="false" aria-controls="star-picker-popover">
@@ -152,7 +152,7 @@
 
   <div id="toast" class="toast hidden" role="status"></div>
 
-  <script src="./singers.js?v=36&t=202612081125"></script>
-  <script src="./app.js?v=36&t=202612081125"></script>
+  <script src="./singers.js?v=36&t=202612081151"></script>
+  <script src="./app.js?v=36&t=202612081151"></script>
 </body>
 </html>
