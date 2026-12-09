@@ -1,6 +1,6 @@
 (() => {
   const FIREBASE_DB_URL = "https://trotwork-22604-default-rtdb.asia-southeast1.firebasedatabase.app";
-  const SIM_CONFIG_KEY = "trotwork_v57_sim_config";
+  const SIM_CONFIG_KEY = "trotwork_v58_sim_config";
 
   const FALLBACK_SINGERS = [
     { id: "lim-young-woong", name: "임영웅" },
@@ -70,9 +70,9 @@
   };
 
   const PRESETS = {
-    dawn: { activeWalkerPct: 6, newFansPerHour: 6, stepsPerPersonHour: 2400 },
-    day: { activeWalkerPct: 15, newFansPerHour: 24, stepsPerPersonHour: 3600 },
-    peak: { activeWalkerPct: 32, newFansPerHour: 65, stepsPerPersonHour: 4800 }
+    dawn: { activeWalkerPct: 6, fanGrowthRatePct: 8, stepsPerPersonHour: 2400 },
+    day: { activeWalkerPct: 15, fanGrowthRatePct: 18, stepsPerPersonHour: 3600 },
+    peak: { activeWalkerPct: 32, fanGrowthRatePct: 38, stepsPerPersonHour: 4800 }
   };
 
   function initAdminPanel() {
@@ -84,7 +84,7 @@
     const syncHintEl = document.getElementById("ctrl-sync-hint");
 
     const activeWalkerPctInput = document.getElementById("cfg-active-walker-pct");
-    const newFansInput = document.getElementById("cfg-new-fans-per-hour");
+    const fanGrowthRateInput = document.getElementById("cfg-fan-growth-rate");
     const stepsPerHourInput = document.getElementById("cfg-steps-per-person-hour");
     const focusStarSelect = document.getElementById("cfg-focus-star");
     const presetBtns = Array.from(document.querySelectorAll(".preset-btn"));
@@ -116,6 +116,7 @@
     let nextTickTimeoutId = null;
     let seq = 0;
     let latestTotalJoinedFans = 0;
+    let latestRealFans = 0;
 
     function getDateKeys() {
       const now = new Date();
@@ -202,13 +203,30 @@
       return Math.max(1, Math.min(fans, Math.round(fans * ratio)));
     }
 
+    function getFanGrowthRatePct() {
+      const raw = Number(fanGrowthRateInput ? fanGrowthRateInput.value : 18);
+      return Math.max(0, Math.min(200, Number.isFinite(raw) ? raw : 18));
+    }
+
+    // 현재 실사용자 수(latestRealFans)에 비례해 기하급수적으로 늘어나는 시간당 평균 유입 팬 수 계산
+    function computeExponentialFansPerHour(realFansCount, ratePct) {
+      const realUsers = Math.max(0, Math.floor(Number(realFansCount || 0)));
+      const rate = Math.max(0, Math.min(2, Number(ratePct || 0) / 100));
+      if (rate <= 0) return 0;
+      const baseSeedUsers = Math.max(1, realUsers);
+      const exponentScale = 1 + Math.log10(1 + realUsers / 10) * 0.45;
+      const expFactor = Math.pow(1 + rate, Math.min(12, Math.sqrt(baseSeedUsers) * 0.45 * exponentScale));
+      const rawRate = (1.5 + realUsers * 0.12) * expFactor;
+      return Math.max(1, Math.min(50000, Math.round(rawRate)));
+    }
+
     function saveConfig() {
       try {
         window.localStorage.setItem(
           SIM_CONFIG_KEY,
           JSON.stringify({
             activeWalkerPct: getActiveWalkerPct(),
-            newFansPerHour: Number(newFansInput.value || 24),
+            fanGrowthRatePct: getFanGrowthRatePct(),
             stepsPerPersonHour: Number(stepsPerHourInput.value || 3600),
             focusStar: focusStarSelect ? focusStarSelect.value : "auto"
           })
@@ -226,7 +244,11 @@
         } else if (raw.activeWalkers && activeWalkerPctInput) {
           activeWalkerPctInput.value = Math.max(1, Math.min(100, Number(raw.activeWalkers)));
         }
-        if (raw.newFansPerHour !== undefined) newFansInput.value = raw.newFansPerHour;
+        if (raw.fanGrowthRatePct !== undefined && fanGrowthRateInput) {
+          fanGrowthRateInput.value = raw.fanGrowthRatePct;
+        } else if (raw.newFansPerHour !== undefined && fanGrowthRateInput) {
+          fanGrowthRateInput.value = Math.max(0, Math.min(200, Number(raw.newFansPerHour)));
+        }
         if (raw.stepsPerPersonHour) stepsPerHourInput.value = raw.stepsPerPersonHour;
         if (raw.focusStar && focusStarSelect) focusStarSelect.value = raw.focusStar;
       } catch (_) {}
@@ -236,10 +258,13 @@
     function updateEstimateLabels() {
       const pct = getActiveWalkerPct();
       const walkers = computeConcurrentWalkers(latestTotalJoinedFans, pct);
-      const newFans = Math.max(0, Math.min(500, Number(newFansInput.value || 24)));
+      const growthPct = getFanGrowthRatePct();
+      const newFans = computeExponentialFansPerHour(latestRealFans, growthPct);
       const perPerson = Math.max(500, Math.min(6000, Number(stepsPerHourInput.value || 3600)));
 
-      if (statEstFansHrEl) statEstFansHrEl.textContent = `~${newFans.toLocaleString("ko-KR")}명/h`;
+      if (statEstFansHrEl) {
+        statEstFansHrEl.textContent = `~${newFans.toLocaleString("ko-KR")}명/h (${growthPct}%)`;
+      }
       if (statEstStepsHrEl) {
         statEstStepsHrEl.textContent = `~${formatCompact(walkers * perPerson)}/h (${pct}%·${walkers}명)`;
       }
@@ -313,7 +338,7 @@
       const pct = getActiveWalkerPct();
       const totalFansNow = Math.max(latestTotalJoinedFans, 1);
       const walkersAvg = computeConcurrentWalkers(totalFansNow, pct);
-      const newFansPerHour = Math.max(0, Math.min(500, Number(newFansInput.value || 24)));
+      const newFansPerHour = computeExponentialFansPerHour(latestRealFans, getFanGrowthRatePct());
       const perPersonHourAvg = Math.max(500, Math.min(6000, Number(stepsPerHourInput.value || 3600)));
 
       const elapsedSec = Math.max(1.5, Number(elapsedMs || 4000) / 1000);
@@ -604,7 +629,8 @@
     async function refreshStats() {
       try {
         const data = await fetchFullLeaderboard();
-        latestTotalJoinedFans = Number(data.realFans || 0) + Number(data.simFans || 0);
+        latestRealFans = Number(data.realFans || 0);
+        latestTotalJoinedFans = latestRealFans + Number(data.simFans || 0);
         updateEstimateLabels();
 
         if (statRealFansEl) statRealFansEl.textContent = `${data.realFans.toLocaleString("ko-KR")}명`;
@@ -769,14 +795,14 @@
         presetBtns.forEach((b) => b.classList.remove("active"));
         btn.classList.add("active");
         if (activeWalkerPctInput) activeWalkerPctInput.value = p.activeWalkerPct;
-        newFansInput.value = p.newFansPerHour;
+        if (fanGrowthRateInput) fanGrowthRateInput.value = p.fanGrowthRatePct;
         stepsPerHourInput.value = p.stepsPerPersonHour;
         saveConfig();
         showToast(`프리셋 적용: ${btn.textContent}`);
       });
     });
 
-    [activeWalkerPctInput, newFansInput, stepsPerHourInput, focusStarSelect].forEach((el) => {
+    [activeWalkerPctInput, fanGrowthRateInput, stepsPerHourInput, focusStarSelect].forEach((el) => {
       if (el) el.addEventListener("change", saveConfig);
     });
 
@@ -807,7 +833,7 @@
 
     populateSingerDropdowns();
     loadConfig();
-    appendLog("컨트롤 패널 v57 준비 완료 (스위치 카드 또는 버튼 터치 시 즉시 작동)");
+    appendLog("컨트롤 패널 v58 준비 완료 (스위치 카드 또는 버튼 터치 시 즉시 작동)");
     refreshStats();
     setInterval(refreshStats, 5000);
   }
