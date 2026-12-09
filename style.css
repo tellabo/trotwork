@@ -640,3 +640,29 @@ html, body {
 .toast.hidden {
   display: none;
 }
+
+/* 동적 카운트업 및 순위 점수 상승 펄스 효과 (v55) */
+.rank-score {
+  font-variant-numeric: tabular-nums;
+  transition: color 0.25s ease, transform 0.25s ease, text-shadow 0.25s ease;
+}
+
+.rank-score.score-rolling {
+  color: #ffffff;
+  text-shadow: 0 0 10px rgba(255, 195, 113, 0.85);
+}
+
+.rank-cell.score-bump {
+  animation: rankCellPulse 0.65s ease-out;
+}
+
+@keyframes rankCellPulse {
+  0% {
+    border-color: rgba(255, 217, 125, 0.95);
+    background: rgba(255, 138, 36, 0.28);
+    box-shadow: 0 0 14px rgba(255, 168, 52, 0.36);
+  }
+  100% {
+    box-shadow: none;
+  }
+}

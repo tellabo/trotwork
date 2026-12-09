@@ -1,6 +1,6 @@
 (() => {
   const FIREBASE_DB_URL = "https://trotwork-22604-default-rtdb.asia-southeast1.firebasedatabase.app";
-  const SIM_CONFIG_KEY = "trotwork_v54_sim_config";
+  const SIM_CONFIG_KEY = "trotwork_v55_sim_config";
 
   const FALLBACK_SINGERS = [
     { id: "lim-young-woong", name: "임영웅" },
@@ -783,7 +783,7 @@
 
     populateSingerDropdowns();
     loadConfig();
-    appendLog("컨트롤 패널 v54 준비 완료 (스위치 카드 또는 버튼 터치 시 즉시 작동)");
+    appendLog("컨트롤 패널 v55 준비 완료 (스위치 카드 또는 버튼 터치 시 즉시 작동)");
     refreshStats();
     setInterval(refreshStats, 5000);
   }

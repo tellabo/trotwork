@@ -1,11 +1,11 @@
 (() => {
-  const STATE_KEY = "trotwork_v54_user_cache";
+  const STATE_KEY = "trotwork_v55_user_cache";
   const FIXED_STAR_KEY = "trotwork_fixed_star_id";
   const CLIENT_ID_KEY = "trotwork_client_uid";
   const SHARE_URL = "https://tellabo.github.io/trotwork/";
   const DB_JSON_URL = "./db.json";
   const FIREBASE_DB_URL = "https://trotwork-22604-default-rtdb.asia-southeast1.firebasedatabase.app";
-  const APP_VERSION = "v54";
+  const APP_VERSION = "v55";
   const DEFAULT_BASE_JOINED_FANS = 0;
   const SHARED_POLL_INTERVAL_MS = 1500;
   const ACTIVE_WALK_POLL_INTERVAL_MS = 900;
@@ -913,6 +913,72 @@
     return n.toLocaleString("ko-KR");
   }
 
+  // 순위란 전용 포맷: 100만(1,000,000) 이상부터 '만' 단위 표시, 그 미만은 전체 숫자 표시
+  function formatRankSteps(num) {
+    const n = Math.max(0, Math.floor(Number(num || 0)));
+    if (n >= 100000000) {
+      const eok = Math.floor((n / 100000000) * 10) / 10;
+      return `${Number.isInteger(eok) ? eok.toFixed(0) : eok.toFixed(1)}억`;
+    }
+    if (n >= 1000000) {
+      const man = Math.floor((n / 10000) * 10) / 10;
+      return `${Number.isInteger(man) ? man.toFixed(0) : man.toFixed(1)}만`;
+    }
+    return n.toLocaleString("ko-KR");
+  }
+
+  const displayedRankStepsMap = {};
+  const rankRollAnimMap = {};
+
+  function animateRankScore(scoreEl, cellEl, starId, targetSteps) {
+    const target = Math.max(0, Math.floor(Number(targetSteps || 0)));
+    const hasPrev = Object.prototype.hasOwnProperty.call(displayedRankStepsMap, starId);
+    const prev = hasPrev ? displayedRankStepsMap[starId] : target;
+
+    if (rankRollAnimMap[starId]) {
+      cancelAnimationFrame(rankRollAnimMap[starId]);
+      delete rankRollAnimMap[starId];
+    }
+
+    if (!hasPrev || prev === target) {
+      displayedRankStepsMap[starId] = target;
+      scoreEl.textContent = formatRankSteps(target);
+      scoreEl.classList.remove("score-rolling");
+      return;
+    }
+
+    if (target > prev && cellEl) {
+      cellEl.classList.remove("score-bump");
+      void cellEl.offsetWidth;
+      cellEl.classList.add("score-bump");
+    }
+
+    scoreEl.classList.add("score-rolling");
+    const durationMs = Math.min(950, Math.max(420, Math.abs(target - prev) * 14));
+    const startTs = performance.now();
+
+    function stepFrame(nowTs) {
+      const elapsed = nowTs - startTs;
+      const progress = Math.min(1, elapsed / durationMs);
+      // easeOutCubic
+      const eased = 1 - Math.pow(1 - progress, 3);
+      const currentVal = Math.round(prev + (target - prev) * eased);
+      displayedRankStepsMap[starId] = currentVal;
+      scoreEl.textContent = formatRankSteps(currentVal);
+
+      if (progress < 1) {
+        rankRollAnimMap[starId] = requestAnimationFrame(stepFrame);
+      } else {
+        displayedRankStepsMap[starId] = target;
+        scoreEl.textContent = formatRankSteps(target);
+        scoreEl.classList.remove("score-rolling");
+        delete rankRollAnimMap[starId];
+      }
+    }
+
+    rankRollAnimMap[starId] = requestAnimationFrame(stepFrame);
+  }
+
   function formatHeroTotalSteps(num) {
     const n = Math.max(0, Number(num || 0));
     if (n >= 100000000) {
@@ -1038,13 +1104,20 @@
 
     const cell = document.createElement("div");
     cell.className = `rank-cell ${hasAnySteps ? `top${displayRank}` : ""} ${isSelected ? "my-star" : ""}`;
+    const startVal = Object.prototype.hasOwnProperty.call(displayedRankStepsMap, star.id)
+      ? displayedRankStepsMap[star.id]
+      : star.totalSteps;
     cell.innerHTML = `
       <div class="rank-left">
         <span class="rank-idx">${displayRank}</span>
         <span class="rank-name">${star.name}</span>
       </div>
-      <span class="rank-score">${formatCompactSteps(star.totalSteps)}</span>
+      <span class="rank-score">${formatRankSteps(startVal)}</span>
     `;
+    const scoreEl = cell.querySelector(".rank-score");
+    if (scoreEl) {
+      animateRankScore(scoreEl, cell, star.id, star.totalSteps);
+    }
     cell.addEventListener("click", () => selectStar(star.id));
     return cell;
   }
