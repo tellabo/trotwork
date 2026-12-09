@@ -1,6 +1,6 @@
 (() => {
   const FIREBASE_DB_URL = "https://trotwork-22604-default-rtdb.asia-southeast1.firebasedatabase.app";
-  const SIM_CONFIG_KEY = "trotwork_v56_sim_config";
+  const SIM_CONFIG_KEY = "trotwork_v57_sim_config";
 
   const FALLBACK_SINGERS = [
     { id: "lim-young-woong", name: "임영웅" },
@@ -70,9 +70,9 @@
   };
 
   const PRESETS = {
-    dawn: { activeWalkers: 6, newFansPerHour: 6, stepsPerPersonHour: 2400 },
-    day: { activeWalkers: 18, newFansPerHour: 24, stepsPerPersonHour: 3600 },
-    peak: { activeWalkers: 42, newFansPerHour: 65, stepsPerPersonHour: 4800 }
+    dawn: { activeWalkerPct: 6, newFansPerHour: 6, stepsPerPersonHour: 2400 },
+    day: { activeWalkerPct: 15, newFansPerHour: 24, stepsPerPersonHour: 3600 },
+    peak: { activeWalkerPct: 32, newFansPerHour: 65, stepsPerPersonHour: 4800 }
   };
 
   function initAdminPanel() {
@@ -83,7 +83,7 @@
     const pulseDotEl = document.getElementById("ctrl-pulse-dot");
     const syncHintEl = document.getElementById("ctrl-sync-hint");
 
-    const activeWalkersInput = document.getElementById("cfg-active-walkers");
+    const activeWalkerPctInput = document.getElementById("cfg-active-walker-pct");
     const newFansInput = document.getElementById("cfg-new-fans-per-hour");
     const stepsPerHourInput = document.getElementById("cfg-steps-per-person-hour");
     const focusStarSelect = document.getElementById("cfg-focus-star");
@@ -115,6 +115,7 @@
     let isRunning = false;
     let nextTickTimeoutId = null;
     let seq = 0;
+    let latestTotalJoinedFans = 0;
 
     function getDateKeys() {
       const now = new Date();
@@ -189,12 +190,24 @@
       }
     }
 
+    function getActiveWalkerPct() {
+      const raw = Number(activeWalkerPctInput ? activeWalkerPctInput.value : 15);
+      return Math.max(1, Math.min(100, Number.isFinite(raw) ? raw : 15));
+    }
+
+    function computeConcurrentWalkers(totalFansCount, pct) {
+      const fans = Math.max(0, Math.floor(Number(totalFansCount || 0)));
+      const ratio = Math.max(0.01, Math.min(1, Number(pct || 15) / 100));
+      if (fans <= 0) return 1;
+      return Math.max(1, Math.min(fans, Math.round(fans * ratio)));
+    }
+
     function saveConfig() {
       try {
         window.localStorage.setItem(
           SIM_CONFIG_KEY,
           JSON.stringify({
-            activeWalkers: Number(activeWalkersInput.value || 18),
+            activeWalkerPct: getActiveWalkerPct(),
             newFansPerHour: Number(newFansInput.value || 24),
             stepsPerPersonHour: Number(stepsPerHourInput.value || 3600),
             focusStar: focusStarSelect ? focusStarSelect.value : "auto"
@@ -208,7 +221,11 @@
       try {
         const raw = JSON.parse(window.localStorage.getItem(SIM_CONFIG_KEY) || "null");
         if (!raw) return;
-        if (raw.activeWalkers) activeWalkersInput.value = raw.activeWalkers;
+        if (raw.activeWalkerPct !== undefined && activeWalkerPctInput) {
+          activeWalkerPctInput.value = raw.activeWalkerPct;
+        } else if (raw.activeWalkers && activeWalkerPctInput) {
+          activeWalkerPctInput.value = Math.max(1, Math.min(100, Number(raw.activeWalkers)));
+        }
         if (raw.newFansPerHour !== undefined) newFansInput.value = raw.newFansPerHour;
         if (raw.stepsPerPersonHour) stepsPerHourInput.value = raw.stepsPerPersonHour;
         if (raw.focusStar && focusStarSelect) focusStarSelect.value = raw.focusStar;
@@ -217,12 +234,15 @@
     }
 
     function updateEstimateLabels() {
-      const walkers = Math.max(1, Math.min(150, Number(activeWalkersInput.value || 18)));
+      const pct = getActiveWalkerPct();
+      const walkers = computeConcurrentWalkers(latestTotalJoinedFans, pct);
       const newFans = Math.max(0, Math.min(500, Number(newFansInput.value || 24)));
       const perPerson = Math.max(500, Math.min(6000, Number(stepsPerHourInput.value || 3600)));
 
       if (statEstFansHrEl) statEstFansHrEl.textContent = `~${newFans.toLocaleString("ko-KR")}명/h`;
-      if (statEstStepsHrEl) statEstStepsHrEl.textContent = `~${formatCompact(walkers * perPerson)}/h`;
+      if (statEstStepsHrEl) {
+        statEstStepsHrEl.textContent = `~${formatCompact(walkers * perPerson)}/h (${pct}%·${walkers}명)`;
+      }
     }
 
     function pickWeightedSinger() {
@@ -290,13 +310,15 @@
     async function runSimulationTick(elapsedMs) {
       if (!isRunning) return;
 
-      const walkersAvg = Math.max(1, Math.min(150, Number(activeWalkersInput.value || 18)));
+      const pct = getActiveWalkerPct();
+      const totalFansNow = Math.max(latestTotalJoinedFans, 1);
+      const walkersAvg = computeConcurrentWalkers(totalFansNow, pct);
       const newFansPerHour = Math.max(0, Math.min(500, Number(newFansInput.value || 24)));
       const perPersonHourAvg = Math.max(500, Math.min(6000, Number(stepsPerHourInput.value || 3600)));
 
       const elapsedSec = Math.max(1.5, Number(elapsedMs || 4000) / 1000);
 
-      const instantWalkers = Math.max(1, walkersAvg * (0.4 + Math.random() * 1.25));
+      const instantWalkers = Math.max(1, Math.min(totalFansNow, walkersAvg * (0.4 + Math.random() * 1.25)));
       const instantSpeed = Math.min(6000, perPersonHourAvg * (0.55 + Math.random() * 0.9));
 
       const baseExpectedSteps = (instantWalkers * instantSpeed * elapsedSec) / 3600;
@@ -582,6 +604,8 @@
     async function refreshStats() {
       try {
         const data = await fetchFullLeaderboard();
+        latestTotalJoinedFans = Number(data.realFans || 0) + Number(data.simFans || 0);
+        updateEstimateLabels();
 
         if (statRealFansEl) statRealFansEl.textContent = `${data.realFans.toLocaleString("ko-KR")}명`;
         if (statSimFansEl) statSimFansEl.textContent = `${data.simFans.toLocaleString("ko-KR")}명`;
@@ -744,7 +768,7 @@
         if (!p) return;
         presetBtns.forEach((b) => b.classList.remove("active"));
         btn.classList.add("active");
-        activeWalkersInput.value = p.activeWalkers;
+        if (activeWalkerPctInput) activeWalkerPctInput.value = p.activeWalkerPct;
         newFansInput.value = p.newFansPerHour;
         stepsPerHourInput.value = p.stepsPerPersonHour;
         saveConfig();
@@ -752,7 +776,7 @@
       });
     });
 
-    [activeWalkersInput, newFansInput, stepsPerHourInput, focusStarSelect].forEach((el) => {
+    [activeWalkerPctInput, newFansInput, stepsPerHourInput, focusStarSelect].forEach((el) => {
       if (el) el.addEventListener("change", saveConfig);
     });
 
@@ -783,7 +807,7 @@
 
     populateSingerDropdowns();
     loadConfig();
-    appendLog("컨트롤 패널 v56 준비 완료 (스위치 카드 또는 버튼 터치 시 즉시 작동)");
+    appendLog("컨트롤 패널 v57 준비 완료 (스위치 카드 또는 버튼 터치 시 즉시 작동)");
     refreshStats();
     setInterval(refreshStats, 5000);
   }
