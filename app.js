@@ -1,11 +1,11 @@
 (() => {
-  const STATE_KEY = "trotwork_v55_user_cache";
+  const STATE_KEY = "trotwork_v56_user_cache";
   const FIXED_STAR_KEY = "trotwork_fixed_star_id";
   const CLIENT_ID_KEY = "trotwork_client_uid";
   const SHARE_URL = "https://tellabo.github.io/trotwork/";
   const DB_JSON_URL = "./db.json";
   const FIREBASE_DB_URL = "https://trotwork-22604-default-rtdb.asia-southeast1.firebasedatabase.app";
-  const APP_VERSION = "v55";
+  const APP_VERSION = "v56";
   const DEFAULT_BASE_JOINED_FANS = 0;
   const SHARED_POLL_INTERVAL_MS = 1500;
   const ACTIVE_WALK_POLL_INTERVAL_MS = 900;
@@ -954,7 +954,7 @@
     }
 
     scoreEl.classList.add("score-rolling");
-    const durationMs = Math.min(950, Math.max(420, Math.abs(target - prev) * 14));
+    const durationMs = Math.min(2100, Math.max(1350, Math.abs(target - prev) * 28));
     const startTs = performance.now();
 
     function stepFrame(nowTs) {
